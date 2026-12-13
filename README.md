@@ -3,9 +3,15 @@
 **A hidden-object detective game set on a foggy harbour.** A fishmonger lies dead on the docks. Search painted crime
 scenes for clues, send evidence to the lab, question three suspects, and arrest the one person every clue points to.
 
-**Play it:** _live link added on deployment_
+### ▶ Play it: **https://ashford-bay-case-files.vercel.app**
 
-![Harbour Workshop crime scene](prototype/assets/scenes/workshop_scene.jpg)
+Works in any modern browser on phone, tablet or desktop. No install, no sign-up; progress saves on your device.
+
+![Crime scene on desktop](docs/screenshots/desktop-crime-scene.jpg)
+
+| Briefing | Interrogation | Suspects | Scene cleared | Verdict |
+|---|---|---|---|---|
+| ![Briefing](docs/screenshots/desktop-briefing.jpg) | ![Dialogue on mobile](docs/screenshots/mobile-dialogue.png) | ![Suspect cards](docs/screenshots/mobile-suspects.png) | ![Scene cleared](docs/screenshots/mobile-scene-cleared.png) | ![Verdict](docs/screenshots/mobile-verdict.png) |
 
 ## Highlights
 
