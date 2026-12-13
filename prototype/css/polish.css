@@ -1,0 +1,263 @@
+/* Ashford Bay: production polish layer. Loaded last; refines the base styles with the game's art direction:
+   "harbour noir case file" = navy night, aged paper, brass, painted character portraits.
+   Type: Oswald (titles, game labels) + Barlow (reading) + Special Elite (typewritten case notes). */
+
+:root {
+  --font-display: "Oswald", "Bahnschrift", "Arial Narrow", sans-serif;
+  --font-ui: "Barlow", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-type: "Special Elite", "Courier New", monospace;
+  --gold: #f2c14e;
+  --energy: #f7c948;
+}
+
+body { font-family: var(--font-ui); }
+html, body { overflow-x: clip; } /* entrance animations slide in from the side: never let them widen the page */
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.03em; }
+h3 { letter-spacing: 0.1em; }
+
+/* ---------- Icons ---------- */
+.ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.ico .ico-fill, .ico-fill { fill: currentColor; stroke: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45em; }
+.btn .ico { width: 1.1em; height: 1.1em; }
+.btn.primary { box-shadow: 0 3px 0 var(--teal-dark), 0 8px 18px rgba(26, 188, 156, 0.22); }
+.btn.primary:hover { transform: translateY(-1px); }
+.btn.ghost { border-color: rgba(255, 255, 255, 0.35); }
+.paper .btn.ghost { border-color: rgba(31, 26, 20, 0.35); }
+.icon-btn .ico { width: 1.3rem; height: 1.3rem; }
+.screen-head h2 { display: inline-flex; align-items: center; gap: 0.45em; }
+.verdict-title { display: flex; align-items: center; justify-content: center; gap: 0.45em; text-transform: uppercase; letter-spacing: 0.08em; }
+.verdict-title .ico { color: var(--brass); }
+.screen-head h2 .ico { color: var(--brass); }
+
+/* ---------- Painted portraits ---------- */
+.portrait { overflow: hidden; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent, #34495e) 70%, #fff), var(--accent, #34495e)); border: 3px solid rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 3px var(--accent, #34495e), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; user-select: none; -webkit-user-drag: none; }
+.portrait .ico { width: 50%; height: 50%; color: rgba(255, 255, 255, 0.75); }
+.portrait.sm { width: 40px; height: 40px; border-width: 2px; box-shadow: 0 0 0 2px var(--accent, #34495e); }
+.portrait.silhouette { background: #3a4552; box-shadow: 0 0 0 3px #26303a; }
+.portrait.silhouette .ico { color: #8994a0; }
+
+/* ---------- Dialogue: painted busts ---------- */
+.dlg-stage { min-height: clamp(220px, 40vh, 400px); padding: 0; align-items: end; }
+.dlg-side { width: min(32vw, 300px); opacity: 1; transform: none; }
+.bust { position: relative; width: 100%; aspect-ratio: 8 / 9; transition: filter 260ms, transform 260ms var(--ease-out), opacity 260ms;
+  /* fade every edge so the painted backdrop melts into the scene (two gradients, intersected) */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 74%, transparent 100%), linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 74%, transparent 100%), linear-gradient(to right, transparent 0, #000 16%, #000 84%, transparent 100%);
+  mask-composite: intersect; }
+.bust img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; display: block; user-select: none; -webkit-user-drag: none; }
+.bust .ico { width: 40%; height: 40%; margin: 30%; color: rgba(255, 255, 255, 0.6); }
+.dlg-side::after { /* coloured floor light under the character */
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 30%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--accent, #2c4a6e) 60%, transparent), transparent 70%); opacity: 0; transition: opacity 260ms;
+}
+.dlg-side:not(.active) .bust { filter: saturate(0.5) brightness(0.45); transform: scale(0.92); }
+.dlg-side.active .bust { filter: none; transform: scale(1); }
+.dlg-side.active::after { opacity: 1; }
+.dlg-side.left .bust.enter { animation: bust-in-left 450ms var(--ease-out); }
+.dlg-side.right .bust.enter { animation: bust-in-right 450ms var(--ease-out); }
+.dlg-side.active .bust:not(.enter) { animation: breathe 5s ease-in-out infinite; }
+.emote { top: 8%; font: 700 1.05rem var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.dlg-box { position: relative; z-index: 2; margin-top: -24px; border-top: 4px solid var(--brass); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35), var(--shadow-card); }
+.dlg-name { font: 600 1rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.25rem 0.85rem; border-radius: 3px; }
+.dlg-text { font-size: 1.12rem; line-height: 1.55; }
+.dlg-cards { align-self: center; z-index: 3; }
+@media (min-width: 601px) and (orientation: portrait) { .dlg-side { width: min(44vw, 380px); } } /* tall tablets: bigger busts */
+@media (max-width: 600px) {
+  .dlg-stage { grid-template-columns: 1fr 1fr; min-height: 0; }
+  .dlg-side { width: 118%; max-width: 280px; } /* busts overlap a little in the middle; the speaker stands in front */
+  .dlg-side.left { justify-self: start; margin-right: -18%; } .dlg-side.right { justify-self: end; margin-left: -18%; }
+  .dlg-side.active { z-index: 1; }
+  .dlg-cards { grid-column: 1 / -1; grid-row: 1; max-width: none; margin-bottom: 0.3rem; }
+  .dlg-box { margin-top: -18px; min-height: 140px; }
+}
+
+/* ---------- Clue cards and evidence pictures ---------- */
+.clue-card { width: 104px; }
+.clue-card img, .clue-photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; overflow: hidden; background: #e9e1cf; border-radius: 2px; }
+.clue-photo img { width: 100%; height: 100%; object-fit: cover; }
+.clue-card.suspect img, .clue-card.victim img { object-position: 50% 18%; }
+.clue-icon { color: var(--hl); }
+.clue-icon .ico { width: 46%; height: 46%; stroke-width: 1.6; }
+.clue-card figcaption { font: 600 0.74rem var(--font-ui); }
+@media (max-width: 600px) { .clue-card { width: 82px; } }
+.restored img { filter: sepia(0.5) contrast(1.05); }
+.restored { position: relative; }
+.restored::after { /* strip of tape: the note has been stuck back together */
+  content: ""; position: absolute; left: 18%; right: 18%; top: 44%; height: 14%; background: rgba(244, 233, 196, 0.75); transform: rotate(-8deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.ev-photo, .slot-photo, .chip-photo, .lab-photo { display: inline-block; overflow: hidden; border-radius: 6px; flex: none; background: #1a2430; }
+.ev-photo img, .slot-photo img, .chip-photo img, .lab-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ev-photo { width: 44px; height: 44px; }
+.ev-photo.big { width: 92px; height: 92px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+.slot-photo { width: 34px; height: 34px; }
+.chip-photo { width: 22px; height: 22px; border-radius: 50%; }
+.evidence-card { display: grid; grid-template-columns: auto 1fr; gap: 0.8rem; align-items: start; }
+.evidence-row .evidence { animation: collect 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 140ms + 250ms); }
+/* a clue card of kind "evidence" must not pick up the result screen's .evidence chip layout */
+.clue-card.evidence { display: block; padding: 0.35rem 0.35rem 0.25rem; font-weight: normal; animation: drop-in 350ms var(--ease-out); }
+
+/* chips, traits, costs, stars */
+.chip, .trait { display: inline-flex; align-items: center; gap: 0.4em; }
+.chip .ico, .trait .ico, .trait-icon .ico { color: var(--hl); }
+.trait-icons { display: inline-flex; gap: 0.35rem; }
+.trait-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff3dc; box-shadow: inset 0 0 0 1px #e2c99b; }
+.trait-icon .ico { width: 17px; height: 17px; }
+.trait.unknown .ico { color: #9a8f7a; }
+.cost { display: inline-flex; align-items: center; gap: 0.15em; font-weight: 700; }
+.cost .ico { width: 0.95em; height: 0.95em; }
+.cost-energy .ico { color: #b8860b; }
+.btn.primary .cost { background: rgba(0, 0, 0, 0.12); border-radius: 999px; padding: 0.05em 0.5em 0.05em 0.35em; }
+.stars { display: inline-flex; gap: 2px; }
+.stars .ico { width: 1.05rem; height: 1.05rem; }
+.stars .on { color: var(--brass); } .stars .off { color: #cbbf9f; }
+.big-stars { display: flex; justify-content: center; gap: 0.3rem; }
+.big-star .ico { width: 2.4rem; height: 2.4rem; }
+.earned { display: inline-flex; gap: 0.35em; align-items: center; justify-content: center; }
+.earned .ico { color: var(--brass); }
+.rewards span { display: inline-flex; align-items: center; gap: 0.3em; }
+.rewards .ico { color: #b8860b; }
+.badge { display: inline-flex; align-items: center; gap: 0.3em; }
+.badge .ico { width: 0.95em; height: 0.95em; }
+
+/* ---------- Case file ---------- */
+.task-icon, .next-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(212, 162, 76, 0.16); color: var(--brass); flex: none; }
+.paper .task-icon, .paper .next-icon { background: #efe2c2; color: #8a5a17; }
+.task-icon .ico, .next-icon .ico { width: 20px; height: 20px; }
+.task { grid-template-columns: 36px 1fr auto auto; }
+@media (max-width: 480px) { /* phones: label on top, cost and button underneath, never squashed */
+  .task { grid-template-columns: 36px 1fr auto; grid-template-areas: "i l l" "i c b"; row-gap: 0.35rem; }
+  .task .task-icon { grid-area: i; } .task .task-label { grid-area: l; } .task .cost { grid-area: c; justify-self: start; } .task .btn { grid-area: b; }
+}
+.next-kicker { display: inline-flex; gap: 0.4em; align-items: center; font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+.next-card strong { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.02em; }
+.case-header h2 { font-size: clamp(1.4rem, 4.5vw, 2rem); text-transform: uppercase; letter-spacing: 0.05em; }
+.case-notes .notes li { font-family: var(--font-type); font-size: 0.95rem; line-height: 1.45; }
+.case-notes h3 { display: inline-flex; align-items: center; gap: 0.4em; }
+.chapter-title { display: inline-flex; align-items: center; gap: 0.4em; }
+.chapter-row.done .chapter-title .ico { color: var(--teal); }
+.slot-value { display: inline-flex; align-items: center; gap: 0.45em; }
+.slot.empty .slot-value .ico { color: #9a8f7a; }
+.tab-icon .ico { width: 1.45rem; height: 1.45rem; }
+.lock-badge .ico { width: 2.2rem; height: 2.2rem; color: #fff; }
+.card-cta { color: var(--teal-dark); font-weight: 700; }
+.howto-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(212, 162, 76, 0.18); color: var(--brass); }
+.howto-icon .ico { width: 24px; height: 24px; }
+.modal-x .ico { width: 1.2rem; height: 1.2rem; }
+
+/* ---------- Top bar ---------- */
+.brand-mark .ico { width: 1.25rem; height: 1.25rem; color: var(--brass); }
+.brand-name { font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.chip-avatar { overflow: hidden; background: var(--accent, #16a085); box-shadow: 0 0 0 2px var(--accent, #16a085); }
+.chip-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; border-radius: 50%; display: block; }
+.res { display: inline-flex; align-items: center; gap: 0.3em; }
+.res .ico { width: 1rem; height: 1rem; }
+.res-energy .ico { color: var(--energy); } .res-star .ico { color: var(--gold); } .res-coin .ico { color: #e0b24a; }
+
+/* ---------- Profile ---------- */
+.choice-grid:has(.choice-face) { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 360px; }
+.choice:has(.choice-face) { padding: 3px; overflow: hidden; min-height: 0; }
+.choice-face { display: block; width: 100%; aspect-ratio: 1; height: auto; object-fit: cover; object-position: 50% 18%; border-radius: 4px; }
+.profile-card { max-width: 100%; overflow: hidden; }
+.preview-name { font-family: var(--font-display) !important; letter-spacing: 0.03em; }
+
+/* ---------- Title screen ---------- */
+.home-hero { overflow: hidden; } /* the drifting fog is wider than the screen on purpose: keep it inside */
+.home-title { display: grid; gap: 0.35rem; margin: 0.2rem 0 0.4rem; }
+.home-title-main { font: 700 clamp(2.8rem, 11vw, 5.4rem)/0.95 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f4ead3; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), 0 10px 40px rgba(0, 0, 0, 0.7); }
+.home-sub { font: 400 clamp(0.95rem, 3vw, 1.25rem) var(--font-type); letter-spacing: 0.55em; text-transform: uppercase; color: var(--brass); padding-left: 0.55em; }
+.home-kicker { font-family: var(--font-display); letter-spacing: 0.3em; }
+.home-case { display: inline-flex; gap: 0.6rem; align-items: baseline; margin: 0.3rem auto 0.2rem; padding: 0.3rem 0.9rem; border: 1px solid rgba(212, 162, 76, 0.5); border-radius: 3px; background: rgba(8, 15, 24, 0.55); }
+.home-case span { font: 400 0.8rem var(--font-type); color: var(--brass); }
+.home-case strong { font: 600 1rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.home-status { font-size: 1.05rem; line-height: 1.5; max-width: 34ch; margin-inline: auto; }
+.home-fog { position: absolute; inset: -20% -40%; pointer-events: none; opacity: 0.32;
+  background: radial-gradient(ellipse 40% 25% at 30% 70%, rgba(190, 210, 225, 0.5), transparent 70%), radial-gradient(ellipse 35% 20% at 70% 60%, rgba(190, 210, 225, 0.4), transparent 70%);
+  animation: fog-drift 38s ease-in-out infinite alternate; }
+
+/* ---------- Loading screen ---------- */
+#boot { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 0.6rem; text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, #16304d, #070e17 70%); color: #f4ead3; transition: opacity 500ms; }
+#boot.done { opacity: 0; pointer-events: none; }
+.boot-mark { font: 700 clamp(2.2rem, 9vw, 3.6rem)/1 var(--font-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; }
+.boot-sub { font: 400 1rem var(--font-type, monospace); letter-spacing: 0.5em; color: var(--brass); padding-left: 0.5em; }
+.boot-bar { width: min(240px, 60vw); height: 3px; margin-top: 1rem; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.boot-bar span { display: block; width: 40%; height: 100%; background: var(--brass); animation: boot-slide 1.1s ease-in-out infinite; }
+.boot-text { font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- Lab: scanning the evidence ---------- */
+.lab-evidence { position: relative; font-size: 0; filter: none; }
+.lab-photo { width: 132px; height: 132px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+.scan-line { position: absolute; left: -6px; right: -6px; top: 0; height: 3px; border-radius: 3px; background: #6ff3d6; box-shadow: 0 0 12px 3px rgba(111, 243, 214, 0.7); opacity: 0; }
+.lab-evidence.scanning .scan-line { opacity: 1; animation: scan 1.4s ease-in-out infinite alternate; }
+.lab-status { display: inline-flex; align-items: center; gap: 0.4em; }
+.lab-status.done { color: var(--teal-dark); font-weight: 700; }
+
+/* ---------- Crime scene: game font + pause ---------- */
+.scene-screen { --font-hud: var(--font-display); width: 100%; } /* fill the screen up to the height-based max-width */
+body[data-route="scene"] #screen { min-height: 100dvh; display: grid; align-content: center; } /* tall phones: centre the scene */
+.hud-btn .ico { width: 1.15rem; height: 1.15rem; }
+.hud-icon .ico { width: 0.95rem; height: 0.95rem; }
+@media (max-width: 480px) { /* narrow phones: time + score on top, combo meter + buttons underneath */
+  .scene-screen .hud-top { grid-template-columns: 1fr auto; grid-template-areas: "time score" "meter actions"; }
+  .scene-screen .hud-time { grid-area: time; } .scene-screen .hud-score { grid-area: score; }
+  .scene-screen .hud-meter { grid-area: meter; } .scene-screen .hud-actions { grid-area: actions; grid-column: auto; }
+  .scene-screen .hud-btn { width: 36px; height: 36px; }
+}
+@media (max-width: 760px) { /* narrow screens: item names wrap onto two lines instead of being cut off */
+  .scene-screen .item span { white-space: normal; text-overflow: clip; overflow: visible; }
+  .scene-screen .item { min-height: 34px; line-height: 1.05; font-size: 0.9rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) { /* phones held sideways */
+  .scene-screen .hud-btn { width: 36px; height: 36px; }
+  .scene-screen .item { font-size: 0.74rem; letter-spacing: 0; padding: 0.1rem 0.25rem; }
+  .scene-screen .hud-items { gap: 3px; }
+}
+.pause-overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgba(4, 9, 15, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in 180ms; }
+.pause-card { width: min(340px, 100%); padding: 1.3rem 1.2rem; display: grid; gap: 0.6rem; text-align: center; }
+.pause-card h2 { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; margin: 0; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.pause-card .btn { width: 100%; }
+.scene-screen.paused .scene-photo { filter: blur(10px) brightness(0.6); } /* no peeking while the clock is stopped */
+.rotate-tip { display: none; align-items: center; justify-content: center; gap: 0.4em; }
+@media (orientation: portrait) and (max-width: 700px) { .rotate-tip { display: flex; } }
+
+/* story scenes fill exactly one screen under the top bar (top bar ≈ 62px + page padding) */
+.cutscene { min-height: calc(100dvh - 106px); }
+@media (max-width: 719px) { .cutscene { min-height: calc(100dvh - 86px); } }
+
+/* ---------- Interrogation / lab / verdict: dialogue sits at the bottom, like a scene ---------- */
+.screen-head .btn { white-space: nowrap; flex: none; }
+.screen-head h2 { min-width: 0; }
+.story-screen.interrogation, .story-screen.verdict { position: relative; min-height: calc(100dvh - 92px); display: grid; grid-template-rows: auto 1fr; }
+.story-screen.interrogation > .dialogue, .story-screen.verdict > div { align-self: end; }
+.story-screen.interrogation::before, .story-screen.verdict::before { /* interrogation room / court: one warm lamp in the dark */
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 60% 45% at 50% 30%, rgba(255, 196, 120, 0.16), transparent 70%), linear-gradient(180deg, #121c27, #070d14);
+}
+
+/* ---------- Puzzle: fluid grid (tiles keep their square shape at any width) ---------- */
+.puzzle-grid { transform: none !important; margin-bottom: 0 !important; box-sizing: border-box; }
+.tile { width: 100%; aspect-ratio: 1; height: auto; }
+.puzzle-status { text-align: center; display: inline-flex; gap: 0.4em; align-items: center; justify-content: center; }
+
+/* ---------- Results, arrest, verdict ---------- */
+.result-card h2, .verdict-card h2 { text-transform: uppercase; letter-spacing: 0.05em; }
+.result-partner .speech { font-family: var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+.arrest-text { font-family: var(--font-display); letter-spacing: 0.04em; }
+.stamp { font-family: var(--font-display); letter-spacing: 0.12em; }
+.lineup-card strong { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.03em; font-size: 1.05rem; }
+
+/* ---------- Motion ---------- */
+.screen-enter { animation: screen-in 360ms var(--ease-out); }
+@keyframes screen-in { from { opacity: 0; } }
+@keyframes bust-in-left { from { opacity: 0; transform: translateX(-28px) scale(0.97); } }
+@keyframes bust-in-right { from { opacity: 0; transform: translateX(28px) scale(0.97); } }
+@keyframes breathe { 50% { transform: scale(1.012) translateY(-1px); } }
+@keyframes collect { from { opacity: 0; transform: translateY(14px) scale(0.85); } }
+@keyframes scan { from { top: 0; } to { top: calc(100% - 3px); } }
+@keyframes boot-slide { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@keyframes fog-drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+.reduce-motion .home-fog, .reduce-motion .dlg-side .bust, .reduce-motion .boot-bar span { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .home-fog, .dlg-side .bust, .boot-bar span { animation: none !important; } }

@@ -1,0 +1,15 @@
+{
+  "name": "ashford-bay-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playable prototype of Ashford Bay: Case Files, a hidden-object detective game.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" \"tests/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

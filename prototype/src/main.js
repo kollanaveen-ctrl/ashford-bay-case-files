@@ -1,0 +1,233 @@
+// Entry point: loads progress and settings, builds the game context, switches screens, and runs the
+// story "director" that decides which story moment comes next whenever the player returns to the case.
+import { CASE_01 } from './data/case01.js';
+import { SCENES } from './data/scenes.js';
+import { TEAM, AVATARS } from './data/team.js';
+import { createReducer, createInitialState } from './logic/reducer.js';
+import { nextStoryBeat, speakerOf } from './logic/caseLogic.js';
+import { parseSettings } from './logic/settings.js';
+import { fillTemplate } from './logic/text.js';
+import { levelForXp, rankForLevel } from './logic/progression.js';
+import { createStore, parseSavedState } from './store.js';
+import { h, button, portrait, showToast } from './ui/dom.js';
+import { openModal } from './ui/modal.js';
+import { createSfx } from './ui/sfx.js';
+import { renderTopBar } from './ui/topbar.js';
+import { renderHome } from './screens/home.js';
+import { renderProfile } from './screens/profile.js';
+import { renderSettings } from './screens/settings.js';
+import { renderTablet } from './screens/tablet.js';
+import { renderPartnerSelect } from './screens/partner.js';
+import { renderSceneScreen } from './screens/scene.js';
+import { renderPuzzleScreen } from './screens/puzzle.js';
+import { renderTalkScreen, renderLabScreen, renderVerdictScreen } from './screens/story.js';
+import { renderArrestScreen } from './screens/arrest.js';
+import { renderCutscene, renderChapterCard } from './screens/cutscene.js';
+
+const SAVE_KEY = 'ashford-bay-proto-v1';
+const SETTINGS_KEY = 'ashford-bay-settings-v1';
+const TEXT_SCALE = { normal: '1', large: '1.15', xlarge: '1.3' };
+const SAFE_BACK_ROUTES = new Set(['home', 'tablet']); // places "Back"/"Done" may return to without side effects
+
+const VIEWS = {
+  home: renderHome, profile: renderProfile, settings: renderSettings, tablet: renderTablet, board: renderTablet,
+  partner: renderPartnerSelect, scene: renderSceneScreen, puzzle: renderPuzzleScreen, talk: renderTalkScreen,
+  lab: renderLabScreen, arrest: renderArrestScreen, verdict: renderVerdictScreen, cutscene: renderCutscene, chapter: renderChapterCard,
+};
+
+function readStorage(key) {
+  try {
+    return { value: window.localStorage.getItem(key), error: null };
+  } catch (error) {
+    return { value: null, error };
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false; // storage full or blocked; callers tell the player
+  }
+}
+
+function loadSavedState() {
+  const { value: raw, error: readError } = readStorage(SAVE_KEY);
+  if (readError) showToast('Saving is not available in this browser, so progress will not be kept.');
+  const { state, error } = parseSavedState(raw, createInitialState(), CASE_01);
+  if (error) {
+    console.error('Discarded saved progress:', error);
+    writeStorage(`${SAVE_KEY}-backup`, raw);
+    showToast('Your saved progress could not be read, so a new case was started (old save backed up).');
+  }
+  return state;
+}
+
+function loadSettings() {
+  const { settings, error } = parseSettings(readStorage(SETTINGS_KEY).value);
+  if (error) showToast('Your settings could not be read, so the defaults are used.');
+  return settings;
+}
+
+function applySettings(settings) {
+  const root = document.documentElement;
+  root.style.setProperty('--text-scale', TEXT_SCALE[settings.textSize] ?? '1');
+  root.classList.toggle('reduce-motion', settings.reduceMotion);
+}
+
+const BEAT_ROUTES = {
+  profile: () => ({ name: 'profile', mode: 'create' }),
+  intro: () => ({ name: 'cutscene', script: 'intro' }),
+  chapterOpen: (beat) => ({ name: 'chapter', n: beat.n, mode: 'open' }),
+  chapterEnd: (beat) => ({ name: 'chapter', n: beat.n, mode: 'complete' }),
+  epilogue: () => ({ name: 'cutscene', script: 'epilogue' }),
+};
+
+function showLevelUp(ctx, level) {
+  ctx.sfx.play('levelup');
+  openModal({
+    title: 'Level up!',
+    className: 'levelup-modal',
+    body: [h('div', { class: 'levelup' }, portrait(ctx.speaker('player'), 'xl'), h('div', { class: 'levelup-level' }, `Level ${level}`),
+      h('p', {}, `You are now ${/^[AEIOU]/i.test(rankForLevel(level)) ? 'an' : 'a'} ${rankForLevel(level)}. Keep solving cases to rise through the ranks.`))],
+    actions: [{ label: 'Great!' }],
+  });
+}
+
+function start() {
+  const store = createStore(createReducer(CASE_01, SCENES), loadSavedState());
+  const topbarEl = document.getElementById('topbar');
+  const screenEl = document.getElementById('screen');
+  let settings = loadSettings();
+  applySettings(settings);
+  const nav = { route: { name: 'home' }, previous: null, dispose: null, lastPartner: 'reyes', interacted: false };
+
+  const ctx = {
+    getState: store.getState,
+    dispatch: store.dispatch,
+    caseData: CASE_01, scenes: SCENES, team: TEAM, rng: Math.random,
+    sfx: createSfx(() => settings),
+    settings: () => settings,
+    setSettings(next) {
+      settings = next;
+      applySettings(next);
+      if (nav.interacted) ctx.sfx.music.sync();
+      if (!writeStorage(SETTINGS_KEY, JSON.stringify(next))) showToast('Settings could not be saved.');
+    },
+    speaker(id) {
+      if (id !== 'player') return speakerOf(CASE_01, id);
+      const { profile } = store.getState();
+      const look = AVATARS.find((a) => a.id === profile.avatar);
+      return { ...CASE_01.characters.player, name: profile.name ?? 'You', image: (look ?? AVATARS[0]).image, color: profile.color ?? '#16a085' };
+    },
+    fill: (text) => fillTemplate(text, { player: store.getState().profile.name ?? 'Rookie' }),
+    lastPartner: () => nav.lastPartner,
+    setLastPartner: (id) => { nav.lastPartner = id; },
+    navigate,
+    toCase(tab = 'case') {
+      const beat = nextStoryBeat(CASE_01, store.getState());
+      navigate(beat ? BEAT_ROUTES[beat.kind](beat) : { name: 'tablet', tab });
+    },
+    back() {
+      const target = nav.previous && SAFE_BACK_ROUTES.has(nav.previous.name) ? nav.previous : null;
+      if (target) navigate(target); else if (store.getState().profile.name) ctx.toCase(); else navigate({ name: 'home' });
+    },
+    wipeData() {
+      [SAVE_KEY, `${SAVE_KEY}-backup`, SETTINGS_KEY].forEach((key) => {
+        try { window.localStorage.removeItem(key); } catch { /* storage blocked: nothing saved to delete */ }
+      });
+      window.location.reload();
+    },
+  };
+
+  function showError(error) {
+    console.error('Screen failed to render', nav.route, error);
+    screenEl.replaceChildren(h('div', { class: 'panel error-panel' }, h('p', {}, 'Something went wrong on this screen.'),
+      h('div', { class: 'modal-actions' },
+        button('Restart case', () => { store.dispatch({ type: 'RESET' }); ctx.toCase(); }, 'ghost'),
+        button('Back to the case file', () => navigate({ name: 'tablet', tab: 'case' }), 'primary'))));
+  }
+
+  function navigate(next) {
+    try {
+      nav.dispose?.();
+    } catch (error) {
+      console.error('Screen cleanup failed', error);
+    }
+    nav.dispose = null;
+    // Partner tips belong to the screen they explain; never carry one over to the next screen.
+    document.querySelectorAll('.coach').forEach((tip) => tip.remove());
+    if ((next.name === 'settings' || next.name === 'profile') && nav.route.name !== 'settings' && nav.route.name !== 'profile') nav.previous = nav.route;
+    nav.route = next;
+    document.body.dataset.route = next.name;
+    drawTopBar();
+    try {
+      const view = VIEWS[next.name];
+      if (!view) throw new Error(`Unknown screen: ${next.name}`);
+      const { node, dispose } = view(ctx, next);
+      node.classList.add('screen-enter'); // soft fade between screens (skipped with reduced motion)
+      screenEl.replaceChildren(node);
+      nav.dispose = dispose ?? null;
+      window.scrollTo(0, 0);
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  function drawTopBar() {
+    topbarEl.replaceChildren(renderTopBar(ctx));
+  }
+
+  let lastLevel = levelForXp(store.getState().resources.xp);
+  store.subscribe((state) => {
+    if (!writeStorage(SAVE_KEY, JSON.stringify(state)) && !nav.saveWarned) {
+      nav.saveWarned = true;
+      showToast('Progress could not be saved.');
+    }
+  });
+  store.subscribe(drawTopBar);
+  store.subscribe((state) => {
+    const level = levelForXp(state.resources.xp);
+    if (level > lastLevel) showLevelUp(ctx, level);
+    lastLevel = level;
+  });
+  // Music may only start after the player's first tap or key press (browser autoplay rules).
+  const firstGesture = () => { nav.interacted = true; ctx.sfx.music.sync(); };
+  window.addEventListener('pointerdown', firstGesture, { once: true });
+  window.addEventListener('keydown', firstGesture, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) ctx.sfx.music.stop(); else if (nav.interacted) ctx.sfx.music.sync();
+  });
+
+  navigate({ name: 'home' });
+  hideBootScreen();
+}
+
+const BOOT_IMAGES = [
+  'assets/scenes/workshop_scene.jpg', 'assets/scenes/boatshed_scene.jpg',
+  'assets/characters/brooks.jpg', 'assets/characters/reyes.jpg', 'assets/characters/reyes_alert.jpg',
+];
+const BOOT_TIMEOUT_MS = 6000; // never keep the player waiting longer than this on a slow connection
+
+function preload(urls) {
+  return Promise.all(urls.map((src) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = resolve;
+    img.onerror = resolve; // a missing picture shows its fallback later; it must not block the game
+    img.src = src;
+  })));
+}
+
+/** Fades out the loading screen once the fonts and the first pictures are ready (or after a timeout). */
+function hideBootScreen() {
+  const boot = document.getElementById('boot');
+  if (!boot) return;
+  const ready = Promise.all([preload(BOOT_IMAGES), document.fonts?.ready ?? Promise.resolve()]);
+  Promise.race([ready, new Promise((resolve) => { setTimeout(resolve, BOOT_TIMEOUT_MS); })]).then(() => {
+    boot.classList.add('done');
+    setTimeout(() => boot.remove(), 600);
+  });
+}
+
+start();

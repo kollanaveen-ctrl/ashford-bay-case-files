@@ -1,0 +1,25 @@
+# Dependencies and build output (the game has none, but keep them out if they ever appear)
+node_modules/
+dist/
+coverage/
+
+# Reference pictures and art downloads: working material, not part of the game
+images/*
+!images/PROMPTS.md
+
+# Local tooling and editor files
+.vercel/
+.playwright-mcp/
+.claude/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets: never commit these
+.env
+.env.*
+*.pem
+*.key

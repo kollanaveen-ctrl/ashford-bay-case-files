@@ -1,0 +1,7 @@
+﻿/* Self-hosted Google Fonts (SIL Open Font License), basic Latin only. */
+@font-face { font-family: "Barlow"; font-style: italic; font-weight: 600; font-display: swap; src: url("Barlow-600i.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 400; font-display: swap; src: url("Barlow-400.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("Barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-style: normal; font-weight: 700; font-display: swap; src: url("Barlow-700.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("Oswald.woff2") format("woff2"); }
+@font-face { font-family: "Special Elite"; font-style: normal; font-weight: 400; font-display: swap; src: url("SpecialElite-400.woff2") format("woff2"); }
