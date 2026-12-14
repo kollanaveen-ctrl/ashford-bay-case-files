@@ -57,7 +57,7 @@ a { color: var(--brass); }
 .btn.ghost { background: transparent; color: inherit; border: 1px solid currentColor; }
 .btn.ghost:hover { background: rgba(255, 255, 255, 0.07); }
 .btn.muted { background: #5d6d7e; color: #e8eef4; }
-.btn.small { padding: 0.35rem 0.8rem; min-height: 38px; font-size: 0.9rem; }
+.btn.small { padding: 0.35rem 0.8rem; min-height: 44px; font-size: 0.9rem; }
 .btn.big { font-size: 1.1rem; padding: 0.8rem 1.4rem; min-height: 52px; }
 .icon-btn {
   min-width: 44px; min-height: 44px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.07);

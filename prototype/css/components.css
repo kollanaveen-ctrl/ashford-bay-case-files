@@ -184,3 +184,9 @@ button.chip:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-row .chip { min-height: 44px; }
 @media (max-width: 420px) { .compare-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Touch-target and sticky-bar fixes (viewport sweep 2026-12-14) ---------- */
+/* Focus or scrollIntoView never parks a control behind the sticky bottom bar. */
+html { scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+/* Keep every tappable control at least 44 px tall (WCAG 2.5.5 / platform guidance). */
+.brand { min-height: 44px; align-items: center; }

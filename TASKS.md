@@ -12,7 +12,7 @@ Branch `feat/sherlock-holmes-ai`. Contracts: `docs/CONTRACTS.md`. Status: [ ] pe
 - [x] Adaptive difficulty wired into challenge choice + partner hint levels (beginner: +1 unscored spare hint)
 - [x] Reward tools: Timeline (case 2) and Compare (case 3) in the Evidence tab
 ## P2 / delivery
-- [~] Playwright QA: smoke-tested 390x844 + 844x390 (home -> scene, adaptive hints, reward tools; no console errors). Full 11-viewport sweep not re-run. AI adversarial tests are in the unit suite.
+- [x] Playwright QA: all 11 viewports (320x568 to 1440x900, portrait + landscape) reach a live scene with no console errors, no horizontal scroll, all controls >= 44px. AI adversarial tests in the unit suite.
 - [x] Docs: README, AI_LOGIC, ARCHITECTURE, REFLECTION_TEMPLATE, LOOM_WALKTHROUGH, VIVA_PREPARATION, USER_TESTING_LOG
 - [x] Commit, push branch, Vercel preview; OPENROUTER_API_KEY set for Preview and Production
-- [ ] Full 11-viewport sweep; production promote (merge to main) only with approval
+- [x] Merged to main (approved by the user 2026-12-14)
