@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img">
+<title>recording reel (development stand-in)</title>
+<defs></defs>
+<rect x="0" y="0" width="600" height="400" fill="#17343a" /><rect x="14" y="14" width="572" height="372" fill="#1d4a52" rx="10" stroke="#2f6f78" stroke-width="2"/><circle cx="300" cy="200" r="190" fill="#f2b45a" opacity="0.07"/><g transform="translate(160 60)" ><circle cx="140" cy="140" r="138" fill="#aeb8bf" stroke="#6b7780" stroke-width="3"/><circle cx="140" cy="140" r="113.2" fill="#5a3a26" /><circle cx="140" cy="140" r="85.6" fill="#c3ccd2" /><circle cx="215.9" cy="140" r="19.3" fill="#16212b" /><circle cx="178" cy="205.7" r="19.3" fill="#16212b" /><circle cx="102.1" cy="205.7" r="19.3" fill="#16212b" /><circle cx="64.1" cy="140" r="19.3" fill="#16212b" /><circle cx="102" cy="74.3" r="19.3" fill="#16212b" /><circle cx="178" cy="74.3" r="19.3" fill="#16212b" /><circle cx="140" cy="140" r="22.1" fill="#16212b" /></g>
+<text x="24" y="380" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" opacity="0.6">stand-in</text>
+</svg>

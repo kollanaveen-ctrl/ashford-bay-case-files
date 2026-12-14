@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img">
+<title>instant photograph (development stand-in)</title>
+<defs></defs>
+<rect x="0" y="0" width="600" height="400" fill="#17343a" /><rect x="14" y="14" width="572" height="372" fill="#1d4a52" rx="10" stroke="#2f6f78" stroke-width="2"/><circle cx="300" cy="200" r="190" fill="#f2b45a" opacity="0.07"/><g transform="translate(190 40)" ><rect x="0" y="0" width="220" height="280" fill="#f4f0e6" rx="3"/><rect x="17.6" y="22.4" width="184.8" height="179.2" fill="#2b4a52" /><ellipse cx="110" cy="100" rx="44" ry="56" fill="#d8e6e8" opacity="0.6"/><line x1="30.8" y1="173.6" x2="189.2" y2="173.6" stroke="#6aa0a8" stroke-width="2" stroke-linecap="round" /><rect x="17.6" y="22.4" width="184.8" height="179.2" fill="none" stroke="#00000044" stroke-width="1"/><line x1="33" y1="246.4" x2="110" y2="246.4" stroke="#9a9a9a" stroke-width="2" stroke-linecap="round" /></g>
+<text x="24" y="380" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" opacity="0.6">stand-in</text>
+</svg>

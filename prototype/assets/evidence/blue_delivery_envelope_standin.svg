@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img">
+<title>blue delivery envelope (development stand-in)</title>
+<defs></defs>
+<rect x="0" y="0" width="600" height="400" fill="#17343a" /><rect x="14" y="14" width="572" height="372" fill="#1d4a52" rx="10" stroke="#2f6f78" stroke-width="2"/><circle cx="300" cy="200" r="190" fill="#f2b45a" opacity="0.07"/><g transform="translate(90 65)" ><rect x="0" y="0" width="420" height="270" fill="#2f6fc4" rx="4" stroke="#17407a" stroke-width="2"/><path d="M0,0 L210,148.5 L420,0" fill="#4a86d8" stroke="#17407a" stroke-width="2"/><rect x="260.4" y="167.4" width="117.6" height="59.4" fill="#f2efe0" rx="2"/><circle cx="210" cy="135" r="21" fill="#c8402f" /></g>
+<text x="24" y="380" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" opacity="0.6">stand-in</text>
+</svg>

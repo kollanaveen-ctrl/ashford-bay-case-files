@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" role="img">
+<title>studio photo (development stand-in)</title>
+<defs></defs>
+<rect x="0" y="0" width="600" height="400" fill="#17343a" /><rect x="14" y="14" width="572" height="372" fill="#1d4a52" rx="10" stroke="#2f6f78" stroke-width="2"/><circle cx="300" cy="200" r="190" fill="#f2b45a" opacity="0.07"/><g transform="translate(110 40)" ><rect x="0" y="0" width="380" height="320" fill="#f4f0e6" rx="3"/><rect x="30.4" y="25.6" width="319.2" height="204.8" fill="#2b4a52" /><rect x="40" y="56" width="300" height="100" fill="#16323d" /><ellipse cx="120" cy="120" rx="20" ry="26" fill="#0a141c" /><rect x="100" y="134" width="40" height="40" fill="#0a141c" /><ellipse cx="210" cy="118" rx="20" ry="26" fill="#0a141c" /><rect x="190" y="134" width="40" height="40" fill="#0a141c" /><rect x="30" y="160" width="320" height="80" fill="#2a343c" /><ellipse cx="230" cy="190" rx="22" ry="28" fill="#0a141c" /><rect x="212" y="204" width="40" height="36" fill="#0a141c" /><rect x="40" y="56" width="300" height="100" fill="none" stroke="#2a1b10" stroke-width="5"/><rect x="36" y="38" width="110" height="16" fill="#000" opacity="0.55"/><rect x="30.4" y="25.6" width="319.2" height="204.8" fill="none" stroke="#00000044" stroke-width="1"/></g>
+<text x="24" y="380" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" opacity="0.6">stand-in</text>
+</svg>
