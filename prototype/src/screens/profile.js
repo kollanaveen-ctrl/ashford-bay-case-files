@@ -13,6 +13,13 @@ function choiceGrid(items, selected, onPick, render, label) {
   return { node: h('div', { class: 'choice-grid', role: 'group', 'aria-label': label }, buttons), buttons, items };
 }
 
+const KEYBOARD_SETTLE_MS = 320;
+
+/** The on-screen keyboard shrinks the page after focus: scroll the field back into view once it has opened. */
+function keepVisible(el) {
+  setTimeout(() => { if (document.activeElement === el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, KEYBOARD_SETTLE_MS);
+}
+
 function markPressed(grid, value) {
   grid.buttons.forEach((b, i) => b.setAttribute('aria-pressed', String((grid.items[i].id ?? grid.items[i]) === value)));
 }
@@ -25,6 +32,7 @@ export function renderProfile(ctx, route) {
     type: 'text', id: 'detective-name', class: 'text-input', maxlength: String(NAME_MAX), autocomplete: 'off',
     enterkeyhint: 'done', placeholder: 'Type your name', value: state.profile.name ?? '',
     onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) save(); }, oninput: () => { error.textContent = ''; updatePreview(); },
+    onfocus: () => keepVisible(nameInput),
   });
   const error = h('p', { class: 'field-error', 'aria-live': 'polite' });
   const preview = h('div', { class: 'profile-preview' });
@@ -69,7 +77,7 @@ export function renderProfile(ctx, route) {
             h('label', { for: 'detective-name', class: 'field-label' }, 'Your name'), nameInput, error,
             h('div', { class: 'field-label' }, 'Look'), avatarGrid.node,
             h('div', { class: 'field-label' }, 'Badge colour'), colorGrid.node)),
-        h('div', { class: 'modal-actions' },
+        h('div', { class: 'modal-actions profile-actions' },
           editing ? button('Cancel', () => ctx.back(), 'ghost') : null,
           button(editing ? withIcon('check', 'Save') : [h('span', {}, 'Save and start'), icon('next')], save, 'primary big')))),
   };

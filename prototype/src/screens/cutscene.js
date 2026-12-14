@@ -6,16 +6,22 @@ import { findTask, chapterProgress } from '../logic/caseLogic.js';
 import { XP_PER_CHAPTER } from '../logic/progression.js';
 import { CHAPTER_REWARD_COINS } from '../logic/reducer.js';
 
+/** Fallback backdrop: the first crime scene of the active case. */
+function firstSceneImage(ctx) {
+  const task = ctx.caseData.tasks.find((t) => t.sceneId && ctx.scenes[t.sceneId]);
+  return task ? ctx.scenes[task.sceneId].image : '';
+}
+
 const SCRIPTS = {
   intro: {
-    title: () => 'Ashford Bay Police Department',
-    image: (ctx) => ctx.scenes.harbour_workshop.image,
+    title: () => 'North Quay Harbour Division',
+    image: (ctx) => ctx.caseData.chapters[0]?.image ?? firstSceneImage(ctx),
     lines: (ctx) => ctx.caseData.story.intro,
     done: (ctx) => ctx.dispatch({ type: 'MARK_SEEN', key: 'intro' }),
   },
   epilogue: {
     title: () => 'Epilogue',
-    image: (ctx) => ctx.scenes.boat_shed.image,
+    image: (ctx) => ctx.caseData.chapters[ctx.caseData.chapters.length - 1]?.image ?? firstSceneImage(ctx),
     lines: (ctx) => ctx.caseData.story.epilogue,
     done: (ctx) => ctx.dispatch({ type: 'MARK_SEEN', key: 'epilogue' }),
   },

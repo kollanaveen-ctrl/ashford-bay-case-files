@@ -1,4 +1,4 @@
-// Minimal local web server for the prototype (no dependencies). Run: npm start
+// Minimal local web server for Sherlock Holmes (no dependencies). Run: npm start
 // Browsers block ES modules on file:// pages, so the game must be served over http.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -36,8 +36,13 @@ function send(res, status, body, type = 'text/plain; charset=utf-8') {
 }
 
 async function handle(req, res) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   if (!ALLOWED_HOSTS.has(req.headers.host)) return send(res, 421, 'Misdirected request'); // blocks DNS rebinding
+  // The AI endpoints run on Vercel (root api/). Locally they answer at once so the game uses its offline challenges.
+  if ((req.url ?? '').startsWith('/api/')) {
+    req.resume();
+    return send(res, 404, JSON.stringify({ error: 'not_available_locally', source: 'offline' }), 'application/json; charset=utf-8');
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, `http://${HOST}`).pathname);
@@ -68,6 +73,6 @@ server.on('error', (error) => {
   process.exitCode = 1;
 });
 server.listen(PORT, HOST, () => {
-  process.stdout.write(`Ashford Bay is running: open http://${HOST}:${PORT} in your browser.\n`);
+  process.stdout.write(`Sherlock Holmes is running: open http://${HOST}:${PORT} in your browser.\n`);
   process.stdout.write('Keep this window open while you play. Close it (or press Ctrl+C) to stop.\n');
 });

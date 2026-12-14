@@ -19,8 +19,7 @@ const SECTIONS = [
   ['Gameplay', [
     { key: 'relaxed', label: 'Relaxed mode', help: 'Wrong taps cost no points and never lock the screen.', type: 'toggle' },
     { key: 'showTimer', label: 'Show the scene timer', type: 'toggle' },
-    { key: 'coachTips', label: 'Partner tips', help: 'Reyes explains each screen the first time you see it.', type: 'toggle' },
-    { key: 'confirmArrest', label: 'Ask before arresting', help: 'The Captain double-checks your choice.', type: 'toggle' },
+    { key: 'coachTips', label: 'Partner tips', help: 'Your partner explains each screen the first time you see it.', type: 'toggle' },
   ]],
   ['Accessibility', [
     { key: 'reduceMotion', label: 'Reduce motion', help: 'Fewer animations, and dialogue text appears at once.', type: 'toggle' },
@@ -69,16 +68,23 @@ function confirm(title, text, label, onYes) {
   openModal({ title, body: [h('p', {}, text)], actions: [{ label: 'Cancel', variant: 'ghost' }, { label, variant: 'danger', onClick: onYes }] });
 }
 
+function restartCase(ctx) {
+  confirm('Restart the current case?', 'This case starts again from the beginning with three lives. Your detective, settings, other cases and rewards you already earned are kept.', 'Restart case',
+    () => { ctx.dispatch({ type: 'RESTART_CASE' }); showToast('The case starts again from the beginning.'); ctx.toCase(); });
+}
+
 function dataSection(ctx) {
   return h('section', { class: 'settings-group paper' }, h('h3', {}, 'Your detective and data'),
     h('div', { class: 'settings-buttons' },
       button(withIcon('user', 'Edit your detective'), () => ctx.navigate({ name: 'profile', mode: 'edit' }), 'ghost'),
-      button(withIcon('hint', 'Show partner tips again'), () => { ctx.dispatch({ type: 'RESET_TIPS' }); showToast('Partner tips will show again.'); }, 'ghost'),
+      button(withIcon('help', 'Replay tutorial'), () => { ctx.dispatch({ type: 'RESET_TIPS' }); showToast('The tutorial tips will show again on each screen.'); }, 'ghost'),
       button(withIcon('sound', 'Test sound'), () => ctx.sfx.play('levelup'), 'ghost'),
-      button(withIcon('restart', 'Restart the case'), () => confirm('Restart the case?', 'Case progress, stars, coins and XP reset. Your detective and settings stay.', 'Restart',
-        () => { ctx.dispatch({ type: 'RESET' }); ctx.toCase(); }), 'ghost'),
+      button(withIcon('restart', 'Restart current case'), () => restartCase(ctx), 'ghost'),
       button(withIcon('close', 'Delete all saved data'), () => confirm('Delete everything?', 'This removes your detective, progress and settings from this browser.', 'Delete',
-        () => ctx.wipeData()), 'danger')));
+        () => ctx.wipeData()), 'danger')),
+    h('p', { class: 'settings-dev small' },
+      h('button', { type: 'button', class: 'link-btn', onclick: () => ctx.navigate({ name: 'aidebug' }) }, 'AI developer view'),
+      h('span', { class: 'muted' }, ' (how the rival and suspects use retrieved case facts)')));
 }
 
 export function renderSettings(ctx) {

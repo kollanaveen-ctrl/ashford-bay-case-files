@@ -3,14 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ashford Bay: Case Files</title>
-  <meta name="description" content="A hidden-object detective game: search crime scenes, question suspects, catch the killer.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Sherlock Holmes</title>
+  <meta name="description" content="Sherlock Holmes: a mobile detective game. Search painted crime scenes, outwit an AI rival's deductions, question suspects and prove who did it in the harbour town of North Quay.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#0e1a26">
+  <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Ashford Bay">
+  <meta name="apple-mobile-web-app-title" content="Sherlock Holmes">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sherlock Holmes">
+  <meta property="og:title" content="Sherlock Holmes">
+  <meta property="og:description" content="Search the crime scene, challenge an AI rival's reasoning, and prove who did it. A mobile detective game set in North Quay.">
+  <meta property="og:image" content="assets/scenes/workshop_scene.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="A lamplit harbour workshop at night, marked as a crime scene">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Sherlock Holmes">
+  <meta name="twitter:description" content="Search the crime scene, challenge an AI rival's reasoning, and prove who did it.">
+  <meta name="twitter:image" content="assets/scenes/workshop_scene.jpg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon.svg">
@@ -21,19 +34,22 @@
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/story.css">
   <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body data-route="home">
-  <div id="boot" role="status" aria-label="Loading">
-    <div class="boot-mark">Ashford Bay</div>
-    <div class="boot-sub">Case Files</div>
+  <div id="boot" role="status" aria-label="Loading Sherlock Holmes">
+    <div class="boot-mark">Sherlock Holmes</div>
+    <div class="boot-sub">Observe · Deduce · Prove it</div>
     <div class="boot-bar"><span></span></div>
-    <div class="boot-text">Opening the case file…</div>
+    <div class="boot-text">Opening the North Quay case files…</div>
   </div>
   <header id="topbar"></header>
   <main id="screen" tabindex="-1"></main>
   <div id="modals"></div>
   <div id="toasts" aria-live="polite"></div>
-  <noscript>This game needs JavaScript.</noscript>
+  <noscript>Sherlock Holmes needs JavaScript to run.</noscript>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// The game's own line-icon set (24x24, drawn for Ashford Bay). Replaces emoji everywhere in the UI so every
+// The game's own line-icon set (24x24, drawn for Sherlock Holmes). Replaces emoji everywhere in the UI so every
 // icon shares one stroke weight and colour. icon('coffee') returns an <svg> that inherits the text colour.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

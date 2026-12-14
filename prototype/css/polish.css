@@ -1,4 +1,4 @@
-/* Ashford Bay: production polish layer. Loaded last; refines the base styles with the game's art direction:
+/* Sherlock Holmes: production polish layer. Loaded last; refines the base styles with the game's art direction:
    "harbour noir case file" = navy night, aged paper, brass, painted character portraits.
    Type: Oswald (titles, game labels) + Barlow (reading) + Special Elite (typewritten case notes). */
 
@@ -195,33 +195,14 @@ h3 { letter-spacing: 0.1em; }
 .lab-status { display: inline-flex; align-items: center; gap: 0.4em; }
 .lab-status.done { color: var(--teal-dark); font-weight: 700; }
 
-/* ---------- Crime scene: game font + pause ---------- */
-.scene-screen { --font-hud: var(--font-display); width: 100%; } /* fill the screen up to the height-based max-width */
-body[data-route="scene"] #screen { min-height: 100dvh; display: grid; align-content: center; } /* tall phones: centre the scene */
-.hud-btn .ico { width: 1.15rem; height: 1.15rem; }
+/* ---------- Crime scene: game font + pause (layout lives in styles.css) ---------- */
+.scene-screen { --font-hud: var(--font-display); }
 .hud-icon .ico { width: 0.95rem; height: 0.95rem; }
-@media (max-width: 480px) { /* narrow phones: time + score on top, combo meter + buttons underneath */
-  .scene-screen .hud-top { grid-template-columns: 1fr auto; grid-template-areas: "time score" "meter actions"; }
-  .scene-screen .hud-time { grid-area: time; } .scene-screen .hud-score { grid-area: score; }
-  .scene-screen .hud-meter { grid-area: meter; } .scene-screen .hud-actions { grid-area: actions; grid-column: auto; }
-  .scene-screen .hud-btn { width: 36px; height: 36px; }
-}
-@media (max-width: 760px) { /* narrow screens: item names wrap onto two lines instead of being cut off */
-  .scene-screen .item span { white-space: normal; text-overflow: clip; overflow: visible; }
-  .scene-screen .item { min-height: 34px; line-height: 1.05; font-size: 0.9rem; }
-}
-@media (max-height: 500px) and (orientation: landscape) { /* phones held sideways */
-  .scene-screen .hud-btn { width: 36px; height: 36px; }
-  .scene-screen .item { font-size: 0.74rem; letter-spacing: 0; padding: 0.1rem 0.25rem; }
-  .scene-screen .hud-items { gap: 3px; }
-}
 .pause-overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgba(4, 9, 15, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in 180ms; }
 .pause-card { width: min(340px, 100%); padding: 1.3rem 1.2rem; display: grid; gap: 0.6rem; text-align: center; }
 .pause-card h2 { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; margin: 0; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .pause-card .btn { width: 100%; }
 .scene-screen.paused .scene-photo { filter: blur(10px) brightness(0.6); } /* no peeking while the clock is stopped */
-.rotate-tip { display: none; align-items: center; justify-content: center; gap: 0.4em; }
-@media (orientation: portrait) and (max-width: 700px) { .rotate-tip { display: flex; } }
 
 /* story scenes fill exactly one screen under the top bar (top bar ≈ 62px + page padding) */
 .cutscene { min-height: calc(100dvh - 106px); }

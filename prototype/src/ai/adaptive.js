@@ -67,3 +67,21 @@ export function skillProfile(stats = {}, progress = {}) {
 }
 
 export const TIER_LEVEL = Object.freeze({ beginner: 1, standard: 2, advanced: 3 });
+
+/**
+ * Partner hints for one crime scene, adapted to the player: a struggling (beginner) player gets spare hints.
+ * Spare hints never earn the unused-hint score bonus, so adapting can only help, never inflate a score.
+ * @param {number} baseHints the partner's normal hint count
+ * @param {{ hintLevel?: number }} [profile] result of skillProfile
+ * @returns {{ total: number, bonus: number }}
+ */
+export function sceneHints(baseHints, profile = {}) {
+  const base = Math.max(0, num(baseHints));
+  const bonus = Math.max(0, num(profile?.hintLevel) - 1);
+  return { total: base + bonus, bonus };
+}
+
+/** Unused hints that count toward the score: spare (adaptive) hints are spent first. */
+export function scoredHintsLeft(hintsLeft, baseHints) {
+  return Math.max(0, Math.min(num(hintsLeft), num(baseHints)));
+}

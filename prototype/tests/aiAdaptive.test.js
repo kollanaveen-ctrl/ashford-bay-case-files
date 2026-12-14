@@ -61,3 +61,24 @@ test('weak skills merge stats and progress mistakes, most frequent first', () =>
   assert.deepEqual(weakSkillsOf({ mistakesBySkill: { correlation: 1 } }, { mistakes: ['timeline', 'timeline'] }), ['timeline', 'correlation']);
   assert.deepEqual(weakSkillsOf({}, {}), []);
 });
+
+import { sceneHints, scoredHintsLeft } from '../src/ai/adaptive.js';
+
+test('sceneHints gives a struggling player one spare hint and nobody else any', () => {
+  assert.deepEqual(sceneHints(3, { hintLevel: 2 }), { total: 4, bonus: 1 });
+  assert.deepEqual(sceneHints(3, { hintLevel: 1 }), { total: 3, bonus: 0 });
+  assert.deepEqual(sceneHints(3, { hintLevel: 0 }), { total: 3, bonus: 0 });
+  assert.deepEqual(sceneHints(undefined, undefined), { total: 0, bonus: 0 });
+});
+
+test('sceneHints follows the adaptive tier from real stats', () => {
+  const struggling = skillProfile({ deductionsCorrect: 0, deductionsWrong: 3, scenes: [{ wrongTaps: 9, hints: 3 }] });
+  assert.equal(struggling.tier, 'beginner');
+  assert.equal(sceneHints(2, struggling).bonus, 1);
+});
+
+test('scoredHintsLeft never counts spare hints toward the score', () => {
+  assert.equal(scoredHintsLeft(4, 3), 3);
+  assert.equal(scoredHintsLeft(2, 3), 2);
+  assert.equal(scoredHintsLeft(-1, 3), 0);
+});

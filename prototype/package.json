@@ -1,8 +1,8 @@
 {
-  "name": "ashford-bay-prototype",
+  "name": "sherlock-holmes-prototype",
   "version": "0.1.0",
   "private": true,
-  "description": "Playable prototype of Ashford Bay: Case Files, a hidden-object detective game.",
+  "description": "Sherlock Holmes: an AI-powered mobile hidden-object detective game.",
   "type": "module",
   "scripts": {
     "start": "node serve.js",

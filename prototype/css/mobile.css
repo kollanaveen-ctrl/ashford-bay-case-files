@@ -1,0 +1,150 @@
+/* Sherlock Holmes: mobile layout layer (loaded last). Phone-first fixes measured in docs/MOBILE_QA.md:
+   dialogue band with always-reachable Next/Skip, story screens sized to the real viewport (dvh + safe areas +
+   --topbar-h from src/ui/topbar.js), partner select, puzzle, profile, top bar lives, focus rings. */
+
+:root { --screen-pad: 0.75rem; --story-h: calc(100dvh - var(--topbar-h, 60px) - 2 * var(--screen-pad) - env(safe-area-inset-bottom)); }
+@media (min-width: 720px) { :root { --screen-pad: 1.25rem; } }
+#screen { padding-left: max(var(--screen-pad), env(safe-area-inset-left)); padding-right: max(var(--screen-pad), env(safe-area-inset-right)); }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.link-btn { background: none; border: 0; padding: 0.6rem 0; min-height: 44px; font: 600 0.9rem var(--font-ui); color: #2c6e8f; text-decoration: underline; cursor: pointer; }
+.settings-dev { margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+
+/* ---------- Top bar: lives ---------- */
+.topbar-inner { padding-left: max(0.6rem, env(safe-area-inset-left)); padding-right: max(0.6rem, env(safe-area-inset-right)); }
+.topbar-inner > .hearts { margin-left: 0.2rem; }
+@media (max-width: 420px) {
+  .topbar-inner { gap: 0.35rem; }
+  .topbar-inner > .hearts { padding: 0.15rem 0.35rem; gap: 2px; }
+  .topbar-inner > .hearts .heart { width: 16px; height: 16px; }
+}
+@media (max-width: 360px) { body:not([data-route="home"]) .res-coin { display: none; } }
+
+/* ---------- Dialogue band ---------- */
+.dialogue { margin-top: 0; }
+.dlg-box { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; min-height: 0; padding: 1rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); }
+.dlg-name { position: relative; z-index: 1; max-width: 100%; overflow-wrap: anywhere; }
+.dlg-scroll { overflow-y: auto; overscroll-behavior: contain; max-height: clamp(4.6em, 24dvh, 12em); }
+.dlg-text { margin: 0.45rem 0; font-size: clamp(1rem, 3.6vw, 1.12rem); }
+.dlg-actions { position: sticky; bottom: 0; padding-top: 0.35rem; }
+.dlg-actions .btn { min-height: 44px; }
+.dlg-next { min-width: 120px; }
+/* the listener stays recognisable: dimmed and slightly desaturated, never blacked out */
+.dlg-side:not(.active) .bust { filter: saturate(0.72) brightness(0.72); transform: scale(0.94); }
+@media (max-width: 600px) and (orientation: portrait) {
+  .dlg-side { width: min(118%, calc(38dvh * 0.889), 280px); }
+  .dlg-box { min-height: 0; }
+}
+@media (min-width: 601px) and (orientation: portrait) { .dlg-side { width: min(44vw, calc(38dvh * 0.889), 380px); } }
+@media (orientation: landscape) and (max-height: 560px) { /* phones sideways: portraits at the sides, text in the middle */
+  .dialogue { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr); grid-template-areas: "left cards right" "left box right"; align-items: end; column-gap: 0.4rem; }
+  .dlg-stage { display: contents; }
+  .dlg-side, .dlg-side.left, .dlg-side.right { width: 100%; max-width: none; margin: 0; justify-self: stretch; }
+  .dlg-side.left { grid-area: left; } .dlg-side.right { grid-area: right; }
+  .dlg-side .bust { max-height: calc(var(--story-h) - 40px); margin-inline: auto; }
+  .dlg-cards { grid-area: cards; max-width: none; margin: 0 0 0.3rem; }
+  .clue-card { width: 74px; }
+  .dlg-box { grid-area: box; margin-top: 0; }
+  .dlg-scroll { max-height: calc(var(--story-h) - 150px); }
+  .dlg-text { font-size: 1rem; line-height: 1.45; }
+}
+
+/* ---------- Story screens fill exactly the visible screen; the dialogue band sits at the bottom ---------- */
+.cutscene { min-height: var(--story-h); padding-bottom: 0; gap: 0.4rem; }
+.story-screen.interrogation, .story-screen.verdict { min-height: var(--story-h); }
+.chapter-holder { min-height: 0; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .chapter-card { display: grid; grid-template-columns: 38% 1fr; width: min(720px, 100%); }
+  .chapter-photo { height: auto; min-height: 100%; }
+  .chapter-text { padding: 0.8rem 1rem; }
+  .chapter-text h2 { font-size: 1.35rem; }
+  .cutscene-title { padding: 0.2rem 0.8rem; }
+}
+.lab-bench { padding: 0.8rem; }
+@media (orientation: landscape) and (max-height: 560px) { .lab-photo { width: 96px; height: 96px; } .lab-bench { grid-template-columns: auto auto 1fr; text-align: left; } }
+
+/* ---------- Puzzle ---------- */
+.puzzle-screen { gap: 0.4rem; }
+.puzzle-grid { width: min(540px, 100%, calc((var(--story-h) - 120px) * var(--cols, 3) / var(--rows, 2))); }
+.puzzle-grid.solved { gap: 0; box-shadow: 0 0 0 3px var(--teal), 0 16px 40px rgba(0, 0, 0, 0.5); animation: pop-soft 400ms var(--ease-out); }
+.puzzle-screen.solved { min-height: var(--story-h); grid-template-rows: auto auto auto 1fr; justify-items: stretch; }
+.puzzle-screen.solved .puzzle-status { justify-self: center; }
+.puzzle-screen.solved .puzzle-below { align-self: end; }
+.solved-evidence {
+  display: flex; align-items: center; gap: 0.8rem; width: min(520px, 100%); justify-self: center; padding: 0.5rem 0.8rem 0.5rem 0.5rem; border: 0; cursor: pointer;
+  text-align: left; font: inherit; color: var(--ink); animation: drop-in 360ms var(--ease-out); transition: transform 150ms var(--ease-out), box-shadow 150ms;
+}
+.solved-evidence:hover { transform: translateY(-2px); box-shadow: 0 0 0 3px var(--teal), var(--shadow-card); }
+.solved-evidence-thumb { flex: none; width: 84px; aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); transform: rotate(-2deg); }
+.solved-evidence-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.solved-evidence-text { display: grid; gap: 0.1rem; min-width: 0; }
+.solved-evidence-text .small { display: inline-flex; align-items: center; gap: 0.3em; }
+.note-faces { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.note-face { margin: 0; display: grid; gap: 0.35rem; align-content: start; }
+.note-face img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); background: #e9e1cf; }
+.note-face p { margin: 0; font-family: var(--font-type); }
+.note-face-label { justify-self: start; padding: 0.15rem 0.6rem; border-radius: 4px; font: 600 0.78rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: #2c4a6e; }
+.note-face.back .note-face-label { background: var(--teal-dark); }
+@media (orientation: landscape) and (max-height: 560px) {
+  .puzzle-screen.solved .screen-head { margin-bottom: 0; }
+  .puzzle-screen.solved .puzzle-status { display: none; }
+  .solved-evidence { padding: 0.35rem 0.6rem 0.35rem 0.35rem; }
+  .solved-evidence-thumb { width: 64px; }
+  .puzzle-screen.solved .dlg-side .bust, .story-screen .dlg-side .bust { max-height: calc(var(--story-h) - 130px); }
+}
+
+/* ---------- Partner select ---------- */
+.partner-screen { gap: 0.7rem; max-width: 760px; }
+.partner-banner { min-height: clamp(96px, 18dvh, 150px); }
+.partner-banner h2 { margin: 0.1rem 0; }
+.partner-cost { display: inline-flex; align-items: center; gap: 0.35em; color: #e8eef4; }
+.partner-cost .ico { color: var(--energy); }
+.partner-hero { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; overflow: hidden; animation: drop-in 320ms var(--ease-out); }
+.partner-hero-art { position: relative; min-height: 180px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 65%, #fff), var(--accent)); }
+.partner-hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.partner-hero-text { display: grid; gap: 0.3rem; align-content: center; padding: 0.9rem 1rem; min-width: 0; }
+.partner-hero-name { margin: 0; font-size: clamp(1.15rem, 4.2vw, 1.5rem); letter-spacing: 0.03em; text-transform: none; }
+.partner-ability { display: flex; gap: 0.45rem; align-items: flex-start; margin: 0.2rem 0; font-size: 0.95rem; line-height: 1.35; }
+.partner-ability .ico { flex: none; color: var(--teal-dark); margin-top: 0.15em; }
+.partner-hints { display: flex; align-items: center; gap: 0.25rem; }
+.hint-pip { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #cdeee4; color: var(--teal-dark); }
+.hint-pip .ico { width: 15px; height: 15px; }
+.partner-hints strong { margin-left: 0.3rem; font-family: var(--font-display); letter-spacing: 0.04em; }
+.partner-hero-text p { margin: 0; }
+.partner-choices { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.2rem 0.1rem 0.4rem; scroll-snap-type: x proximity; }
+.partner-choice {
+  flex: 0 0 auto; scroll-snap-align: start; display: grid; justify-items: center; gap: 0.25rem; min-width: 96px; min-height: 44px; padding: 0.55rem 0.5rem;
+  border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.05); color: inherit; font: 600 0.85rem var(--font-ui); cursor: pointer;
+  transition: border-color 150ms, background 150ms, transform 150ms var(--ease-out);
+}
+.partner-choice[aria-pressed="true"] { border-color: var(--teal); background: rgba(26, 188, 156, 0.16); transform: translateY(-2px); }
+.partner-choice .badge { margin: 0; }
+.partner-choice-name { max-width: 110px; text-align: center; line-height: 1.15; }
+.partner-teaser { display: flex; gap: 0.7rem; align-items: center; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px dashed rgba(212, 162, 76, 0.55); background: rgba(212, 162, 76, 0.08); }
+.partner-teaser strong { display: block; color: var(--brass); font-family: var(--font-display); letter-spacing: 0.04em; font-weight: 600; }
+.partner-teaser .small { color: #c5ced8; }
+.partner-teaser .portrait .ico { width: 45%; height: 45%; }
+.partner-screen .sticky-actions .btn.primary { max-width: 320px; }
+@media (max-width: 380px) {
+  .partner-hero { grid-template-columns: 1fr; }
+  .partner-hero-art { min-height: 0; aspect-ratio: 16 / 9; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .partner-screen { display: grid; max-width: 900px; grid-template-columns: 1fr 1fr; align-items: start; align-content: start; }
+  .partner-screen > .sticky-actions { align-self: end; }
+  .partner-banner, .partner-choices { grid-column: 1 / -1; }
+  .partner-banner { min-height: 84px; }
+  .partner-hero { grid-column: 1; } .partner-teaser { grid-column: 2; }
+  .partner-hero-art { min-height: 150px; }
+  .partner-screen .sticky-actions { grid-column: 1 / -1; }
+}
+
+/* ---------- Profile: Save is always reachable, also with the keyboard open ---------- */
+.profile-screen { min-height: var(--story-h); place-items: start center; }
+.profile-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -1.1rem -1.1rem; padding: 0.7rem 1.1rem calc(0.7rem + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(243, 234, 214, 0.85), var(--paper) 40%); border-top: 1px dashed #d4c49c; }
+.profile-card { overflow: visible; }
+.text-input { font-size: max(16px, 1.1rem); } /* 16px+ stops iOS zooming the page on focus */
+
+/* ---------- Generic: sticky bars never hide the tab bar or toasts ---------- */
+body[data-route="partner"] #toasts, body[data-route="profile"] #toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.coach { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+body[data-route="tablet"] .coach { padding-bottom: calc(1rem + var(--tabbar-h) + env(safe-area-inset-bottom)); }

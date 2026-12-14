@@ -1,0 +1,186 @@
+/* Sherlock Holmes: shared UI components (MOBILE UI workstream). Loaded after polish.css.
+   Any screen may use these classes; build them with h() from src/ui/dom.js (text via textContent only).
+   Look: deep navy desk, teal = interactive, warm gold = reward/emphasis, cream paper = evidence. Touch targets >= 44px.
+
+   CLASS REFERENCE
+   .ai-badge.live | .ai-badge.offline   Pill naming where a reply came from: "Live AI" (teal dot, pulsing) or
+                                        "Offline challenge" (grey dot). <span class="ai-badge live">Live AI</span>
+   .choice-btn                          Big tappable deduction option (full width, wraps long text). States:
+                                        [aria-pressed="true"] selected, .correct, .wrong, :disabled. Put the option
+                                        letter in <span class="choice-key">A</span> before the text.
+   .evidence-drawer                     Collapsible evidence tray. Use <details class="evidence-drawer"><summary>…
+                                        </summary><div class="evidence-drawer-body">chips/cards</div></details>.
+   .hearts > .heart(.lost)(.just-lost)  Lives. Prefer heartsEl(lives) from src/ui/hearts.js (adds aria-label
+                                        "Lives: 2 of 3" and the lost-life shake). .hearts.compact = small.
+   .case-card(.locked)(.solved)(.active) Case-select card: <button class="case-card"> holding .case-card-thumb
+                                        (background-image) and .case-card-info (.case-kicker, <strong> title,
+                                        .case-card-stats, .lock-reason). .locked = greyed thumb (add a .lock-badge),
+                                        .solved (or any card with .case-card-stats) = gold "Solved" sash.
+   .result-panel                        Cream paper results sheet (win/fail/case complete). Add .fail for the red edge.
+   .stat-row                            One label/value row inside a result panel: <div class="stat-row"><span>Label
+                                        </span><strong>Value</strong></div>. .stat-row.total = emphasised last row.
+   .chip(.selected)                     Small pill (tags, evidence picks). As <button class="chip"> it is 44px tall;
+                                        .selected (or aria-pressed="true") = teal fill.
+   .transcript                          Scrollable chat log (interrogation). Children: .bubble.player / .bubble.npc
+                                        (npc bubbles may contain .bubble-name). .bubble.system = centred note.
+   .puzzle-card                         Paper frame for a mini-puzzle (clock, waveform, custody…): .puzzle-card-head,
+                                        .puzzle-card-body, .puzzle-card-foot.
+   .skeleton                            Loading placeholder block (shimmer; still with reduced motion). Size it inline.
+   .sticky-actions                      Bottom action bar that stays reachable above browser chrome and the home
+                                        indicator (safe-area aware). Put it LAST in a screen; the screen gets
+                                        .has-sticky-actions so content is never hidden behind it.
+   .badge-standin                       Small "Stand-in art" label for placeholder artwork.
+*/
+
+/* ---------- AI source badge ---------- */
+.ai-badge { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2rem 0.65rem; border-radius: 999px; font: 700 0.75rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.ai-badge::before { content: ""; width: 0.55em; height: 0.55em; border-radius: 50%; background: currentColor; }
+.ai-badge.live { color: #0b3b31; background: #b8f0e2; box-shadow: inset 0 0 0 1px rgba(26, 188, 156, 0.6); }
+.ai-badge.live::before { background: var(--teal-dark); animation: ai-pulse 1.6s ease-in-out infinite; }
+.ai-badge.offline { color: #3c4652; background: #dfe4ea; box-shadow: inset 0 0 0 1px rgba(60, 70, 82, 0.35); }
+
+/* ---------- Deduction option ---------- */
+.choice-btn {
+  display: flex; align-items: flex-start; gap: 0.7rem; width: 100%; min-height: 56px; padding: 0.8rem 1rem; text-align: left; cursor: pointer;
+  font: 600 clamp(0.95rem, 2.8vw, 1.05rem)/1.35 var(--font-ui); color: var(--ink); background: linear-gradient(180deg, #fbf4e3, var(--paper));
+  border: 2px solid #d4c39b; border-radius: 12px; box-shadow: 0 3px 0 #c9b88f; transition: transform 150ms var(--ease-out), border-color 150ms, box-shadow 150ms, background 150ms;
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--teal); transform: translateY(-1px); }
+.choice-btn:active:not(:disabled) { transform: translateY(1px); box-shadow: 0 1px 0 #c9b88f; }
+.choice-btn:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.choice-btn[aria-pressed="true"] { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26, 188, 156, 0.35), 0 3px 0 var(--teal-dark); }
+.choice-btn.correct { border-color: #27ae60; background: linear-gradient(180deg, #eafaf0, #d5f2df); animation: pop-soft 380ms var(--ease-out); }
+.choice-btn.wrong { border-color: var(--danger); background: linear-gradient(180deg, #fdecea, #f6d6d2); animation: shake 400ms; }
+.choice-btn:disabled { cursor: default; opacity: 0.75; }
+.choice-key { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; font: 700 0.95rem var(--font-display); color: #fff; background: #2c4a6e; }
+.choice-btn.correct .choice-key { background: #27ae60; }
+.choice-btn.wrong .choice-key { background: var(--danger); }
+
+/* ---------- Evidence drawer ---------- */
+.evidence-drawer { border-radius: 12px; background: rgba(9, 18, 28, 0.82); border: 1px solid rgba(212, 162, 76, 0.4); }
+.evidence-drawer > summary {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.4rem 0.9rem; cursor: pointer; list-style: none;
+  font: 600 0.9rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass);
+}
+.evidence-drawer > summary::-webkit-details-marker { display: none; }
+.evidence-drawer > summary::after { content: "▾"; margin-left: auto; transition: transform 200ms var(--ease-out); }
+.evidence-drawer[open] > summary::after { transform: rotate(180deg); }
+.evidence-drawer > summary:focus-visible { outline: 3px solid var(--brass); outline-offset: -3px; border-radius: 12px; }
+.evidence-drawer-body { display: flex; gap: 0.5rem; padding: 0 0.8rem 0.8rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
+.evidence-drawer-body > * { scroll-snap-align: start; flex: none; }
+
+/* ---------- Lives ---------- */
+.hearts { display: inline-flex; align-items: center; gap: 3px; padding: 0.25rem 0.5rem; border-radius: 999px; background: rgba(120, 18, 30, 0.35); border: 1px solid rgba(255, 107, 129, 0.35); flex: none; }
+.heart { display: inline-grid; place-items: center; width: 20px; height: 20px; color: #ff4d6d; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.heart svg { width: 100%; height: 100%; fill: currentColor; stroke: #ffd1da; stroke-width: 1.2; }
+.heart.lost { color: transparent; }
+.heart.lost svg { stroke: rgba(255, 180, 195, 0.55); stroke-dasharray: 2 2; }
+.hearts.compact { padding: 0.15rem 0.4rem; gap: 2px; }
+.hearts.compact .heart { width: 16px; height: 16px; }
+.hearts.shake { animation: shake 450ms; }
+.heart.just-lost { animation: heart-lost 700ms var(--ease-out); }
+
+/* ---------- Case card ---------- */
+.case-card {
+  position: relative; display: grid; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); overflow: hidden; width: 100%; padding: 0; text-align: left;
+  border: 0; border-radius: 14px; color: var(--ink); font: inherit; background: linear-gradient(180deg, #f7efdd, var(--paper)); box-shadow: var(--shadow-card);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms;
+}
+button.case-card { cursor: pointer; }
+button.case-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--teal), var(--shadow-card); }
+.case-card:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+.case-card.active { box-shadow: 0 0 0 3px var(--brass), var(--shadow-card); }
+.case-card-thumb { position: relative; min-height: 132px; background: #1a2430 center / cover no-repeat; }
+.case-card-info { display: grid; gap: 0.3rem; align-content: start; padding: 0.75rem 0.9rem 0.9rem; min-width: 0; }
+.case-card-info > strong { font: 600 clamp(1.05rem, 3.4vw, 1.3rem)/1.15 var(--font-display); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.case-card-info p { margin: 0; }
+.case-card .case-kicker { color: #8a5a17; }
+.case-card-stats { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; align-items: center; color: #5d5243; }
+.case-card-stats > span { display: inline-flex; align-items: center; gap: 0.25em; }
+.case-card.locked { cursor: not-allowed; }
+.case-card.locked .case-card-thumb { filter: grayscale(0.9) brightness(0.7); }
+.case-card.dev .case-card-thumb { background: repeating-linear-gradient(135deg, #1a2430 0 14px, #223041 14px 28px); }
+.case-card.solved::after, .case-card:has(.case-card-stats)::after {
+  content: "Solved"; position: absolute; top: 12px; left: -34px; width: 130px; padding: 0.2rem 0; text-align: center; transform: rotate(-35deg);
+  font: 700 0.75rem var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: #1d1405; background: linear-gradient(180deg, #f6d27e, var(--brass));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+@media (max-width: 380px) { .case-card { grid-template-columns: 1fr; } .case-card-thumb { min-height: 0; aspect-ratio: 16 / 9; } }
+
+/* ---------- Result panel ---------- */
+.result-panel { width: min(480px, 100%); margin: 0 auto; padding: 1.2rem 1.1rem 1rem; display: grid; gap: 0.35rem; text-align: center; color: var(--ink);
+  background: linear-gradient(180deg, #f7efdd, var(--paper)); border-radius: 14px; border-top: 5px solid var(--brass); box-shadow: var(--shadow-card); animation: drop-in 420ms var(--ease-out); }
+.result-panel.fail { border-top-color: var(--danger); }
+.result-panel h2 { margin: 0 0 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px dashed #c9b88f; font-variant-numeric: tabular-nums; text-align: left; }
+.stat-row strong { white-space: nowrap; }
+.stat-row.total { font-size: 1.15rem; border-bottom: 0; border-top: 2px solid #c9b88f; margin-top: 0.2rem; }
+
+/* ---------- Chips ---------- */
+button.chip { min-height: 44px; padding: 0.35rem 0.9rem; cursor: pointer; font: 600 0.9rem var(--font-ui); color: var(--ink); transition: background 150ms, border-color 150ms, transform 150ms var(--ease-out); }
+button.chip:hover { border-color: var(--teal); }
+button.chip:active { transform: scale(0.97); }
+button.chip:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.chip.selected, .chip[aria-pressed="true"] { background: var(--teal); border-color: var(--teal-dark); color: #05241d; }
+.chip.selected .ico, .chip[aria-pressed="true"] .ico { color: #05241d; }
+
+/* ---------- Transcript and bubbles ---------- */
+.transcript { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.6rem; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; max-height: min(52dvh, 520px); border-radius: 12px; background: rgba(5, 10, 16, 0.45); }
+.bubble { max-width: min(85%, 560px); padding: 0.55rem 0.8rem; border-radius: 14px; font-size: clamp(0.95rem, 2.8vw, 1.05rem); line-height: 1.45; overflow-wrap: anywhere; animation: drop-in 240ms var(--ease-out); }
+.bubble.player { align-self: flex-end; background: var(--teal); color: #05241d; border-bottom-right-radius: 4px; }
+.bubble.npc { align-self: flex-start; background: linear-gradient(180deg, #fbf4e3, var(--paper)); color: var(--ink); border-bottom-left-radius: 4px; }
+.bubble.system { align-self: center; max-width: 92%; background: transparent; color: var(--muted); font-size: 0.85rem; font-style: italic; text-align: center; padding: 0.2rem; }
+.bubble-name { display: block; font: 600 0.75rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: #8a5a17; margin-bottom: 0.15rem; }
+
+/* ---------- Puzzle card ---------- */
+.puzzle-card { width: min(640px, 100%); margin: 0 auto; display: grid; gap: 0.7rem; padding: 1rem; color: var(--ink); border-radius: 14px;
+  background: linear-gradient(180deg, #f7efdd, var(--paper)); box-shadow: var(--shadow-card); border-top: 4px solid var(--brass); }
+.puzzle-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.puzzle-card-head h2, .puzzle-card-head h3 { margin: 0; }
+.puzzle-card-body { display: grid; gap: 0.6rem; justify-items: center; }
+.puzzle-card-foot { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ---------- Skeleton ---------- */
+.skeleton { display: block; min-height: 1em; border-radius: 8px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 75%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+.paper .skeleton { background-color: #e7dcc2; background-image: linear-gradient(90deg, #e7dcc2 25%, #f3ead6 50%, #e7dcc2 75%); }
+
+/* ---------- Sticky action bar ---------- */
+.sticky-actions {
+  position: sticky; bottom: 0; z-index: 15; display: flex; gap: 0.6rem; align-items: center; justify-content: space-between;
+  margin: 0.6rem calc(-1 * var(--screen-pad, 0.75rem)) 0; padding: 0.6rem max(0.75rem, env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  background: linear-gradient(180deg, rgba(9, 18, 28, 0.6), rgba(9, 18, 28, 0.97) 35%); border-top: 1px solid rgba(212, 162, 76, 0.35);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.sticky-actions .btn.primary { flex: 1 1 auto; max-width: 360px; margin-left: auto; }
+.sticky-actions .btn { white-space: nowrap; }
+.has-sticky-actions { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topbar-h, 60px) - var(--screen-pad, 0.75rem)); }
+.has-sticky-actions > .sticky-actions { margin-top: auto; margin-bottom: calc(-1 * var(--screen-pad, 0.75rem)); }
+
+/* ---------- Stand-in art label ---------- */
+.badge-standin { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.1rem 0.5rem; border-radius: 4px; font: 600 0.68rem var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: #5b4a1e; background: rgba(242, 193, 78, 0.85); }
+
+/* ---------- Motion ---------- */
+@keyframes ai-pulse { 50% { opacity: 0.35; } }
+@keyframes heart-lost { 0% { transform: scale(1); color: #ff4d6d; } 30% { transform: scale(1.45); color: #fff; } 100% { transform: scale(1); } }
+@keyframes pop-soft { 50% { transform: scale(1.03); } }
+@keyframes shimmer { to { background-position: -300% 0; } }
+.reduce-motion .skeleton, .reduce-motion .ai-badge.live::before { animation: none !important; }
+.reduce-motion .heart.just-lost { animation: none !important; color: #fff; outline: 2px solid #ff4d6d; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .ai-badge.live::before { animation: none !important; }
+  .heart.just-lost { animation: none !important; color: #fff; outline: 2px solid #ff4d6d; border-radius: 50%; }
+}
+
+/* ---------- Reward tools (evidence tab): Timeline, Compare ---------- */
+.evidence-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.evidence-tools .btn { min-height: 44px; }
+.tool-modal { max-width: min(640px, 94vw); max-height: 86dvh; overflow-y: auto; }
+.timeline-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline-list li { display: grid; grid-template-columns: 4.2em 1fr; gap: 8px; align-items: baseline; padding: 8px 0; border-bottom: 1px dashed rgba(0, 0, 0, 0.15); }
+.timeline-list strong { font-variant-numeric: tabular-nums; color: var(--teal-dark); }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compare-side { padding: 10px; border-radius: 10px; }
+.compare-side ul { margin: 6px 0 0; padding-left: 1.1em; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-row .chip { min-height: 44px; }
+@media (max-width: 420px) { .compare-grid { grid-template-columns: 1fr; } }

@@ -1,8 +1,9 @@
 {
-  "name": "Ashford Bay: Case Files",
-  "short_name": "Ashford Bay",
-  "description": "A hidden-object detective game: search crime scenes, question suspects, catch the killer.",
+  "name": "Sherlock Holmes",
+  "short_name": "Sherlock Holmes",
+  "description": "A mobile detective game: search crime scenes, challenge an AI rival's deductions and prove who did it in North Quay.",
   "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#0e1a26",

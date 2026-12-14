@@ -1,4 +1,4 @@
-// Story dialogue, visual-novel style: two portraits (the speaker lights up), typewriter text,
+// Story dialogue, visual-novel style: two portraits (the speaker lights up, the other is dimmed), typewriter text,
 // clue cards that pop up beside the line, and emote bursts ("Let's go!").
 // Tap / Enter / Space: first finishes the typing, then goes to the next line.
 import { h, button, withIcon } from './dom.js';
@@ -48,13 +48,14 @@ export function renderDialogue(ctx, lines, onDone) {
   const leftSlot = h('div', { class: 'dlg-side left' });
   const rightSlot = h('div', { class: 'dlg-side right' });
   const cardsRow = h('div', { class: 'dlg-cards', 'aria-live': 'polite' });
-  const name = h('div', { class: 'dlg-name' });
+  const name = h('div', { class: 'dlg-name', 'aria-live': 'polite' });
   const text = h('p', { class: 'dlg-text', 'aria-live': 'polite' });
+  const scroller = h('div', { class: 'dlg-scroll' }, text); // long lines scroll inside the box; Next/Skip never move
   const nextLabel = h('span', {}, 'Next');
   const next = button([nextLabel, icon('next')], () => advance(), 'primary dlg-next');
   const skip = button(withIcon('skip', 'Skip'), () => finish(), 'ghost small');
   const box = h('div', { class: 'dlg-box paper', onclick: (e) => { if (!e.target.closest('button')) advance(); } },
-    name, text, h('div', { class: 'dlg-actions' }, h('span', { class: 'dlg-hint muted small' }, 'Tap to continue'), skip, next));
+    name, scroller, h('div', { class: 'dlg-actions' }, h('span', { class: 'dlg-hint muted small' }, 'Tap to continue'), skip, next));
   const node = h('div', { class: 'dialogue' }, h('div', { class: 'dlg-stage' }, leftSlot, cardsRow, rightSlot), box);
 
   function sideView(slot, speakerId, activeId, emote, mood) {
@@ -110,6 +111,7 @@ export function renderDialogue(ctx, lines, onDone) {
     name.style.background = who.color;
     name.classList.toggle('right', who.side !== 'left');
     cardsRow.replaceChildren(...(line.cards ?? []).map((ref) => clueCard(ctx, ref)));
+    scroller.scrollTop = 0;
     nextLabel.textContent = view.index === lines.length - 1 ? 'Continue' : 'Next';
     typeOut(segmentsOf(ctx.fill(line.text)));
     if (!view.typing) completeTyping();

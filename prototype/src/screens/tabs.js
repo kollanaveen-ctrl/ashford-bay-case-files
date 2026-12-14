@@ -8,6 +8,7 @@ import {
   caseSceneIds,
 } from '../logic/caseLogic.js';
 import { starsForTotal } from '../logic/scoring.js';
+import { evidenceToolbar } from './evidenceTools.js';
 import { isCaseUnlocked, nextCaseId } from '../logic/campaign.js';
 
 const TYPE_ICON = { scene: 'search', talk: 'talk', puzzle: 'puzzle', lab: 'lab', arrest: 'arrest', deduction: 'verdict' };
@@ -184,11 +185,12 @@ function evidenceStatus(ctx, id) {
 export function evidenceTab(ctx) {
   const { progress } = ctx.getState();
   if (progress.evidence.length === 0) return h('p', { class: 'muted panel' }, 'No evidence yet. Search the crime scene to find some.');
-  return h('div', { class: 'card-grid' }, progress.evidence.map((id) => {
+  const grid = h('div', { class: 'card-grid' }, progress.evidence.map((id) => {
     const e = ctx.caseData.evidence[id];
     return h('article', { class: 'evidence-card paper' }, evidencePicture(e, 'ev-photo big'),
       h('div', {}, h('strong', {}, e.name), h('p', { class: 'small' }, e.about), evidenceStatus(ctx, id)));
   }));
+  return h('div', {}, evidenceToolbar(ctx), grid);
 }
 
 function suspectDetails(ctx, id) {
