@@ -218,15 +218,16 @@ test('OpenRouter: free model with fallbacks, strict JSON schema, live result, ke
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
     assert.equal(init.headers.authorization, 'Bearer or-test-key');
     sent = JSON.parse(init.body);
-    return { ok: true, status: 200, json: async () => ({ model: 'z-ai/glm-5.3:free', choices: [{ message: { content: JSON.stringify(liveRival()) } }], usage: { prompt_tokens: 700, completion_tokens: 60 } }) };
+    return { ok: true, status: 200, json: async () => ({ model: 'meta/muse-ember-1.1:free', choices: [{ message: { content: JSON.stringify(liveRival()) } }], usage: { prompt_tokens: 700, completion_tokens: 60 } }) };
   };
   const r = await call(rival, rivalBody({ question: 'unique-openrouter-1' }));
-  assert.equal(sent.model, 'z-ai/glm-5.3:free');
+  assert.equal(sent.model, 'meta/muse-ember-1.1:free');
+  assert.equal(sent.max_tokens, 1500);
   assert.ok(sent.models.length >= 2 && sent.models.every((m) => m.endsWith(':free') || m === 'openrouter/free'));
   assert.equal(sent.response_format.type, 'json_schema');
   assert.equal(sent.provider.require_parameters, true);
   assert.equal(r.body.source, 'live');
-  assert.equal(r.body.model, 'z-ai/glm-5.3:free');
+  assert.equal(r.body.model, 'meta/muse-ember-1.1:free');
   assert.ok(!JSON.stringify(r.body).includes('or-test-key'));
 });
 

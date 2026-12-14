@@ -11,8 +11,11 @@ export const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-5.5';
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // Free models with structured-output support; OpenRouter tries them in order when one is busy or rate-limited.
-export const DEFAULT_OPENROUTER_MODEL = 'z-ai/glm-5.3:free';
-export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['meta/muse-ember-1.1:free', 'openrouter/free']);
+// Order from live tests: muse-ember answered within budget; glm-5.3 spent 600 tokens reasoning before its JSON.
+export const DEFAULT_OPENROUTER_MODEL = 'meta/muse-ember-1.1:free';
+export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['z-ai/glm-5.3:free', 'openrouter/free']);
+// Free models may reason before answering; give them room so the JSON reply is not cut off.
+export const OPENROUTER_MAX_TOKENS = 1500;
 export const MODEL_TIMEOUT_MS = 7000;
 // Room for a short JSON reply plus Haiku 5.5's (adaptive, low-effort) thinking. Replies themselves are capped far lower.
 export const MAX_TOKENS = 600;
@@ -52,12 +55,12 @@ function openRouterRequest(provider, { system, user, schema, schemaName }) {
     body: {
       model: provider.model,
       models: [provider.model, ...fallbacks],
-      max_tokens: MAX_TOKENS,
+      max_tokens: OPENROUTER_MAX_TOKENS,
       temperature: 0.4,
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
       provider: { require_parameters: true }, // only route to hosts that honour the JSON schema
-      reasoning: { effort: 'low', exclude: true }, // keep thinking short so the JSON reply fits in MAX_TOKENS
+      reasoning: { effort: 'low', exclude: true }, // keep thinking short and out of the reply
     },
   };
 }
