@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import rival from '../../api/rival.js';
 import interrogate from '../../api/interrogate.js';
 import { createRateLimiter, createLruCache, hashText } from '../../api/_lib/limits.js';
-import { resolveProvider, parseModelJson } from '../../api/_lib/model.js';
+import { resolveProvider, parseModelJson, callModel } from '../../api/_lib/model.js';
 import { cleanText } from '../../api/_lib/input.js';
 import { AT_DEDUCTION, LATE, TASK } from './aiFixtures.js';
 
@@ -222,7 +222,7 @@ test('OpenRouter: free model with fallbacks, strict JSON schema, live result, ke
   };
   const r = await call(rival, rivalBody({ question: 'unique-openrouter-1' }));
   assert.equal(sent.model, 'meta/muse-ember-1.1:free');
-  assert.equal(sent.max_tokens, 1500);
+  assert.equal(sent.max_tokens, 1000);
   assert.ok(sent.models.length >= 2 && sent.models.every((m) => m.endsWith(':free') || m === 'openrouter/free'));
   assert.equal(sent.response_format.type, 'json_schema');
   assert.equal(sent.provider.require_parameters, true);
@@ -256,4 +256,14 @@ test('provider precedence: explicit keys beat the injected OIDC header; OpenRout
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).kind, 'anthropic');
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', AI_GATEWAY_API_KEY: 'g' }).kind, 'gateway');
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', OPENROUTER_MODEL: 'x/y:free' }).model, 'x/y:free');
+});
+
+test('a timeout while the reply body is downloading is reported as timeout, not malformed_json', async () => {
+  const fetchImpl = async (url, init) => ({
+    ok: true, status: 200,
+    json: () => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+  });
+  const r = await callModel({ system: 's', user: 'u', schema: {}, schemaName: 'x' }, { env: { OPENROUTER_API_KEY: 'k' }, fetchImpl, timeoutMs: 20 });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'timeout');
 });

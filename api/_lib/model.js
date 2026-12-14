@@ -15,7 +15,9 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_OPENROUTER_MODEL = 'meta/muse-ember-1.1:free';
 export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['z-ai/glm-5.3:free', 'openrouter/free']);
 // Free models may reason before answering; give them room so the JSON reply is not cut off.
-export const OPENROUTER_MAX_TOKENS = 1500;
+export const OPENROUTER_MAX_TOKENS = 1000;
+// Free models are slower and vary with load; measured 3-7 s per call on the preview.
+export const OPENROUTER_TIMEOUT_MS = 13000;
 export const MODEL_TIMEOUT_MS = 7000;
 // Room for a short JSON reply plus Haiku 5.5's (adaptive, low-effort) thinking. Replies themselves are capped far lower.
 export const MAX_TOKENS = 600;
@@ -117,13 +119,14 @@ async function logProviderError(provider, response) {
  * @param {{ env?: object, headers?: object, fetchImpl?: Function, timeoutMs?: number }} deps
  * @returns {Promise<{ ok: boolean, json?: object, reason?: string, model: string|null, usage?: object, latencyMs: number }>}
  */
-export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = globalThis.fetch, timeoutMs = MODEL_TIMEOUT_MS } = {}) {
+export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = globalThis.fetch, timeoutMs } = {}) {
   const provider = resolveProvider(env, headers);
   if (!provider) return { ok: false, reason: 'no_credentials', model: null, latencyMs: 0 };
+  const limitMs = timeoutMs ?? (provider.kind === 'openrouter' ? OPENROUTER_TIMEOUT_MS : MODEL_TIMEOUT_MS);
   const build = { anthropic: anthropicRequest, openrouter: openRouterRequest }[provider.kind] ?? gatewayRequest;
   const request = build(provider, prompt);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), limitMs);
   const started = Date.now();
   const finish = (fields) => ({ model: provider.model, latencyMs: Date.now() - started, ...fields });
   try {
@@ -135,7 +138,8 @@ export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = gl
       return finish({ ok: false, reason: `http_${response.status}` });
     }
     const data = await response.json().catch(() => null);
-    if (!data) return finish({ ok: false, reason: 'malformed_json' });
+    // An abort while the body is still downloading is a timeout, not bad JSON.
+    if (!data) return finish({ ok: false, reason: controller.signal.aborted ? 'timeout' : 'malformed_json' });
     const out = extract(provider.kind, data);
     if (out.error) return finish({ ok: false, reason: out.error });
     const json = parseModelJson(out.text);
