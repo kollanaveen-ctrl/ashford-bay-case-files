@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" role="img" aria-label="Rowan Vale">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2140"/>
+      <stop offset="1" stop-color="#141019"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3470"/>
+      <stop offset="1" stop-color="#241836"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a3046"/>
+      <stop offset="1" stop-color="#1e1826"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#7b5fb0" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7b5fb0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#bg)"/>
+  <rect width="400" height="500" fill="url(#glow)"/>
+  <!-- coat and shoulders -->
+  <path d="M40 500 C50 400 110 350 160 335 L240 335 C290 350 350 400 360 500 Z" fill="url(#coat)"/>
+  <!-- raised collar -->
+  <path d="M150 330 L120 420 L185 372 Z" fill="#5d4389"/>
+  <path d="M250 330 L280 420 L215 372 Z" fill="#5d4389"/>
+  <!-- scarf / shirt -->
+  <path d="M175 340 L200 400 L225 340 Z" fill="#c9b8e6" opacity="0.85"/>
+  <!-- neck -->
+  <rect x="178" y="285" width="44" height="55" rx="14" fill="url(#skin)"/>
+  <!-- head silhouette -->
+  <ellipse cx="200" cy="225" rx="68" ry="82" fill="url(#skin)"/>
+  <!-- hair with side part -->
+  <path d="M130 225 C126 150 170 125 205 128 C250 130 280 160 272 220 C262 190 240 170 200 168 C175 168 150 185 130 225 Z" fill="#17121f"/>
+  <!-- rim light -->
+  <path d="M268 200 C276 240 266 280 240 300" stroke="#a58bd6" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <!-- coat buttons -->
+  <circle cx="200" cy="430" r="5" fill="#a58bd6" opacity="0.7"/>
+  <circle cx="200" cy="465" r="5" fill="#a58bd6" opacity="0.7"/>
+</svg>

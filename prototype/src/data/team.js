@@ -1,4 +1,4 @@
-// The Ashford Bay PD team (original characters) and the player's look options.
+// The North Quay Harbour Division team (original characters) and the player's look options.
 // Team members double as crime-scene partners: a partner gives you hints during a search.
 // unlockTask = the case step where you meet them (null = available from the start).
 
@@ -10,7 +10,7 @@ export const TEAM = {
     name: 'Det. Marco Reyes', role: 'Your partner', color: '#b07a3c', side: 'left',
     image: art('reyes'), imageAlt: art('reyes_alert'),
     hints: 3, unlockTask: null,
-    bio: 'Twenty years on the docks, a bad pun for every occasion, and a nose for lies. He will show you the ropes.',
+    bio: 'Twenty years with the North Quay Harbour Division, a bad pun for every occasion, and a nose for lies. He will show you the ropes.',
   },
   lind: {
     name: 'Dr. Oskar Lind', role: 'Coroner', color: '#3f8f88', side: 'right',
@@ -34,7 +34,14 @@ export const TEAM = {
     name: 'Captain Helen Brooks', role: 'Chief of police', color: '#2c4a6e', side: 'right',
     image: art('brooks'), imageAlt: art('brooks_proud'),
     hints: null, unlockTask: null,
-    bio: 'Ex-navy, strict but fair. She runs Ashford Bay PD like a ship, and she expects results.',
+    bio: 'Ex-navy, strict but fair. She runs the North Quay Harbour Division like a ship, and she expects results.',
+  },
+  // Recurring AI rival (they/them). Not a search partner (hints: null). Lines come from the AI layer (src/ai).
+  rival: {
+    name: 'Rowan Vale', role: 'Rival investigator', color: '#5b3f8c', side: 'right',
+    image: 'assets/characters/rowan_standin.svg',
+    hints: null, unlockTask: null,
+    bio: 'An independent investigator who turns up wherever North Quay has a mystery. They never accept a guess as an answer, and they will test yours.',
   },
 };
 

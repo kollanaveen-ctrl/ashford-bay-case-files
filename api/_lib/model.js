@@ -1,0 +1,107 @@
+// Calls the language model with plain fetch (no SDK). Providers, in order of precedence:
+//   1. Vercel AI Gateway (OpenAI-compatible) with AI_GATEWAY_API_KEY, or VERCEL_OIDC_TOKEN from the environment
+//   2. Anthropic Messages API with ANTHROPIC_API_KEY
+//   3. Vercel AI Gateway with the x-vercel-oidc-token request header (injected by Vercel on deployments)
+// Secrets never leave this module: results carry only the model name, usage and latency.
+
+export const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
+export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
+export const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-5.5';
+export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
+export const MODEL_TIMEOUT_MS = 7000;
+// Room for a short JSON reply plus Haiku 5.5's (adaptive, low-effort) thinking. Replies themselves are capped far lower.
+export const MAX_TOKENS = 600;
+const ANTHROPIC_VERSION = '2026-10-21';
+
+/** @returns {{ kind: 'gateway'|'anthropic', token: string, model: string } | null} */
+export function resolveProvider(env = {}, headers = {}) {
+  const gatewayModel = env.AI_MODEL || DEFAULT_GATEWAY_MODEL;
+  if (env.AI_GATEWAY_API_KEY) return { kind: 'gateway', token: env.AI_GATEWAY_API_KEY, model: gatewayModel };
+  if (env.VERCEL_OIDC_TOKEN) return { kind: 'gateway', token: env.VERCEL_OIDC_TOKEN, model: gatewayModel };
+  if (env.ANTHROPIC_API_KEY) return { kind: 'anthropic', token: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL };
+  const headerToken = headers['x-vercel-oidc-token'];
+  if (typeof headerToken === 'string' && headerToken) return { kind: 'gateway', token: headerToken, model: gatewayModel };
+  return null;
+}
+
+function gatewayRequest(provider, { system, user, schema, schemaName }) {
+  return {
+    url: GATEWAY_URL,
+    headers: { authorization: `Bearer ${provider.token}`, 'content-type': 'application/json' },
+    body: {
+      model: provider.model,
+      max_tokens: MAX_TOKENS,
+      // No temperature: Claude Haiku 5.5 rejects non-default sampling parameters.
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
+    },
+  };
+}
+
+function anthropicRequest(provider, { system, user, schema }) {
+  return {
+    url: ANTHROPIC_URL,
+    headers: { 'x-api-key': provider.token, 'anthropic-version': ANTHROPIC_VERSION, 'content-type': 'application/json' },
+    body: {
+      model: provider.model,
+      max_tokens: MAX_TOKENS,
+      system,
+      messages: [{ role: 'user', content: user }],
+      output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+    },
+  };
+}
+
+/** Pulls the JSON text and usage out of either provider's response. */
+function extract(kind, data) {
+  if (kind === 'anthropic') {
+    if (data?.stop_reason === 'refusal') return { error: 'refusal' };
+    const text = (data?.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+    return { text, usage: { input: data?.usage?.input_tokens ?? null, output: data?.usage?.output_tokens ?? null }, model: data?.model };
+  }
+  const choice = data?.choices?.[0];
+  if (choice?.finish_reason === 'content_filter') return { error: 'refusal' };
+  return { text: choice?.message?.content ?? '', usage: { input: data?.usage?.prompt_tokens ?? null, output: data?.usage?.completion_tokens ?? null }, model: data?.model };
+}
+
+export function parseModelJson(text) {
+  const trimmed = String(text ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  try {
+    const value = JSON.parse(trimmed);
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {{ system: string, user: string, schema: object, schemaName: string }} prompt
+ * @param {{ env?: object, headers?: object, fetchImpl?: Function, timeoutMs?: number }} deps
+ * @returns {Promise<{ ok: boolean, json?: object, reason?: string, model: string|null, usage?: object, latencyMs: number }>}
+ */
+export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = globalThis.fetch, timeoutMs = MODEL_TIMEOUT_MS } = {}) {
+  const provider = resolveProvider(env, headers);
+  if (!provider) return { ok: false, reason: 'no_credentials', model: null, latencyMs: 0 };
+  const request = provider.kind === 'anthropic' ? anthropicRequest(provider, prompt) : gatewayRequest(provider, prompt);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const started = Date.now();
+  const finish = (fields) => ({ model: provider.model, latencyMs: Date.now() - started, ...fields });
+  try {
+    const response = await fetchImpl(request.url, {
+      method: 'POST', headers: request.headers, body: JSON.stringify(request.body), signal: controller.signal,
+    });
+    if (!response.ok) return finish({ ok: false, reason: `http_${response.status}` });
+    const data = await response.json().catch(() => null);
+    if (!data) return finish({ ok: false, reason: 'malformed_json' });
+    const out = extract(provider.kind, data);
+    if (out.error) return finish({ ok: false, reason: out.error });
+    const json = parseModelJson(out.text);
+    if (!json) return finish({ ok: false, reason: 'malformed_json', usage: out.usage });
+    return finish({ ok: true, json, usage: out.usage, model: out.model || provider.model });
+  } catch (error) {
+    return finish({ ok: false, reason: error?.name === 'AbortError' ? 'timeout' : 'network_error' });
+  } finally {
+    clearTimeout(timer);
+  }
+}
