@@ -155,9 +155,12 @@ body[data-route="scene"] #screen {
 }
 .scene-title-name { font: italic 700 clamp(0.85rem, 3vw, 1rem) var(--font-hud); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-gold); min-width: 0; overflow-wrap: anywhere; }
 .scene-title-tip { display: none; align-items: center; gap: 0.3em; font: 600 0.75rem var(--font-ui); color: #aab6c3; margin-left: auto; }
-.scene-title .hearts { margin-left: auto; }
+.scene-title .hearts { margin-left: auto; flex: none; }
 .scene-title-tip + .hearts { margin-left: 0.4rem; }
-@media (orientation: portrait) and (max-width: 700px) { .scene-title-tip { display: inline-flex; } }
+@media (orientation: portrait) and (max-width: 700px) {
+  .scene-title-tip { display: inline-flex; }
+  .scene-screen .stage-wrap { aspect-ratio: 3 / 2; } /* 19% taller than 16:9; opens filled (edges peek in), drag sideways, magnifier shows all */
+}
 @media (max-width: 359px) { .scene-title-tip span { display: none; } }
 
 .stage-wrap {
@@ -279,7 +282,7 @@ body[data-route="scene"] #screen {
   .hud-items { gap: 4px; }
   .hint-ring { width: 50px; height: 50px; padding: 3px; } .hint-label { font-size: 0.68rem; margin-top: -9px; }
   .hud-count { width: 48px; height: 48px; } .count-value { font-size: 1.05rem; }
-  .scene-title-name { font-size: 0.8rem; white-space: nowrap; overflow-wrap: normal; }
+  .scene-title-name { font-size: 0.8rem; line-height: 1.1; flex: 1 1 0; } /* wraps to two lines instead of running under the hearts */
   .scene-title .hearts { padding: 0.1rem 0.3rem; } .scene-title .heart { width: 14px; height: 14px; }
   .hud-top { gap: 4px; } .hud-panel { min-height: 32px; }
 }

@@ -35,7 +35,7 @@ function buildActions(handlers) {
 function buildTitle(ctx, scene) {
   return h('div', { class: 'scene-title' },
     h('span', { class: 'scene-title-name' }, scene.name),
-    h('span', { class: 'scene-title-tip' }, icon('restart'), h('span', {}, 'Turn sideways for a bigger view')),
+    h('span', { class: 'scene-title-tip' }, icon('restart'), h('span', {}, 'Drag to look around, or turn sideways')),
     heartsEl(livesOf(ctx.getState()), { compact: true }));
 }
 

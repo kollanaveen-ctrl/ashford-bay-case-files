@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ZOOM_LEVELS, createCamera, fitScale, transformOf, screenToImage, imageToScreen, clampCamera, zoomAt, panBy,
+  ZOOM_LEVELS, createCamera, coverZoom, fitScale, transformOf, screenToImage, imageToScreen, clampCamera, zoomAt, panBy,
   focusOn, maxZoomFor, levelsFor, stepZoom, padArea, hitTest,
 } from '../src/ui/camera.js';
 import { deepFreeze } from './helpers.js';
@@ -132,4 +132,13 @@ test('hitTest prefers a wanted object, then the smallest, and misses empty space
   assert.equal(hitTest(objects, { x: 110, y: 110 }, 1, { targets: ['mat', 'mug'], found: ['mug'] }), 'mat');
   assert.equal(hitTest(objects, { x: 900, y: 900 }, 1, {}), null);
   assert.equal(hitTest(objects, { x: 95, y: 95 }, 0.5, { targets: ['mug'], minTapPx: 44 }), 'mug');
+});
+
+test('coverZoom fills a taller view and is 1 when the view already matches the picture', () => {
+  const image = { w: 1280, h: 720 };
+  assert.equal(coverZoom({ w: 640, h: 360 }, image), 1);
+  assert.ok(Math.abs(coverZoom({ w: 400, h: 300 }, image) - 4 / 3) < 1e-9);
+  const t = transformOf({ zoom: coverZoom({ w: 400, h: 300 }, image), cx: 0.5, cy: 0.5 }, { w: 400, h: 300 }, image);
+  assert.ok(Math.abs(image.h * t.scale - 300) < 1e-9, 'fills the height');
+  assert.equal(coverZoom({ w: 0, h: 300 }, image), 1);
 });

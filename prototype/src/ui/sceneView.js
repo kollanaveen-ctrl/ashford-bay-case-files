@@ -3,7 +3,7 @@
 // same transform. So the picture, the highlights and the touch input can never drift apart.
 import { h, px } from './dom.js';
 import {
-  createCamera, transformOf, screenToImage, clampCamera, zoomAt, panBy, focusOn, maxZoomFor, levelsFor, stepZoom,
+  createCamera, coverZoom, transformOf, screenToImage, clampCamera, zoomAt, panBy, focusOn, maxZoomFor, levelsFor, stepZoom,
 } from './camera.js';
 
 function hotspotEl(id, [x, y, w, hgt]) {
@@ -46,7 +46,8 @@ export function stageMarker(stage, [x, y, w, hgt], cls) {
  */
 export function createCameraView(wrap, stage, photo, scene, { onChange } = {}) {
   const image = { w: scene.width, h: scene.height };
-  const v = { camera: createCamera(), view: { w: 0, h: 0 }, maxZoom: 2.4, levels: levelsFor(2.4) };
+  // autoCover: until the player moves the camera, a view taller than the picture (portrait phones) opens filled.
+  const v = { camera: createCamera(), view: { w: 0, h: 0 }, maxZoom: 2.4, levels: levelsFor(2.4), autoCover: true };
 
   function apply(smooth) {
     const t = transformOf(v.camera, v.view, image);
@@ -67,6 +68,7 @@ export function createCameraView(wrap, stage, photo, scene, { onChange } = {}) {
     const shownWidth = Math.min(view.w, (view.h * image.w) / image.h);
     v.maxZoom = maxZoomFor(photo.naturalWidth || image.w, shownWidth, window.devicePixelRatio || 1);
     v.levels = levelsFor(v.maxZoom);
+    if (v.autoCover) v.camera = { ...v.camera, zoom: coverZoom(view, image) };
     set(v.camera); // same normalised centre, new size: the focus survives rotation
   }
   const observer = new ResizeObserver(measure);
@@ -75,6 +77,7 @@ export function createCameraView(wrap, stage, photo, scene, { onChange } = {}) {
   measure();
 
   const centre = () => ({ x: v.view.w / 2, y: v.view.h / 2 });
+  const byPlayer = (fn) => (...args) => { v.autoCover = false; return fn(...args); };
   return {
     zoom: () => v.camera.zoom,
     maxZoom: () => v.maxZoom,
@@ -88,16 +91,16 @@ export function createCameraView(wrap, stage, photo, scene, { onChange } = {}) {
       const rect = wrap.getBoundingClientRect();
       return { x: clientX - rect.left, y: clientY - rect.top };
     },
-    step(dir, point = centre()) { set(zoomAt(v.camera, v.view, image, stepZoom(v.camera.zoom, v.levels, dir), point, v.maxZoom), true); },
-    zoomTo(zoom, point = centre(), smooth = true) { set(zoomAt(v.camera, v.view, image, zoom, point, v.maxZoom), smooth); },
-    fit() { set(createCamera(), true); },
-    pan(dx, dy) { set(panBy(v.camera, v.view, image, dx, dy, v.maxZoom)); },
-    pinch({ factor, x, y, dx, dy }) {
+    step: byPlayer((dir, point = centre()) => { set(zoomAt(v.camera, v.view, image, stepZoom(v.camera.zoom, v.levels, dir), point, v.maxZoom), true); }),
+    zoomTo: byPlayer((zoom, point = centre(), smooth = true) => { set(zoomAt(v.camera, v.view, image, zoom, point, v.maxZoom), smooth); }),
+    fit: byPlayer(() => { set(createCamera(), true); }),
+    pan: byPlayer((dx, dy) => { set(panBy(v.camera, v.view, image, dx, dy, v.maxZoom)); }),
+    pinch: byPlayer(({ factor, x, y, dx, dy }) => {
       const zoomed = zoomAt(v.camera, v.view, image, v.camera.zoom * factor, { x, y }, v.maxZoom);
       set(panBy(zoomed, v.view, image, dx, dy, v.maxZoom));
-    },
+    }),
     /** Centres a picture point (normalised), zooming in to at least `minZoom` first. */
-    focus(nx, ny, minZoom = v.camera.zoom) { set(focusOn({ ...v.camera, zoom: Math.max(minZoom, v.camera.zoom) }, v.view, image, nx, ny, v.maxZoom), true); },
+    focus: byPlayer((nx, ny, minZoom = v.camera.zoom) => { set(focusOn({ ...v.camera, zoom: Math.max(minZoom, v.camera.zoom) }, v.view, image, nx, ny, v.maxZoom), true); }),
     nextLevel: () => stepZoom(v.camera.zoom, v.levels, 1),
     dispose: () => { observer.disconnect(); photo.removeEventListener('load', measure); },
   };

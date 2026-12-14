@@ -17,6 +17,11 @@
   .topbar-inner > .hearts { padding: 0.15rem 0.35rem; gap: 2px; }
   .topbar-inner > .hearts .heart { width: 16px; height: 16px; }
 }
+/* phones inside a case: hearts share the bar, so the chip shows only the avatar (the name was cut to "T...") */
+@media (max-width: 480px) {
+  .topbar-inner:has(> .hearts) .chip-text { display: none; }
+  .topbar-inner:has(> .hearts) .player-chip { padding-right: 0.2rem; }
+}
 @media (max-width: 360px) { body:not([data-route="home"]) .res-coin { display: none; } }
 
 /* ---------- Dialogue band ---------- */

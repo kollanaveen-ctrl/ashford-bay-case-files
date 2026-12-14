@@ -19,6 +19,13 @@ export function fitScale(view, image) {
   return Math.min(view.w / image.w, view.h / image.h);
 }
 
+/** Zoom that makes the picture fill the whole view (cropping the long side); 1 when the shapes already match. */
+export function coverZoom(view, image) {
+  const fit = fitScale(view, image);
+  if (!fit) return 1;
+  return Math.max(view.w / image.w, view.h / image.h) / fit;
+}
+
 /** Offset of the picture on one axis: centred when it is smaller than the view, otherwise kept inside the edges. */
 function axisOffset(viewLen, contentLen, centre) {
   if (contentLen <= viewLen) return (viewLen - contentLen) / 2;
