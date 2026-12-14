@@ -48,7 +48,9 @@ body[data-route="home"] #screen { padding: 0; max-width: none; }
 .profile-preview { display: grid; justify-items: center; gap: 0.4rem; align-content: start; padding: 0.8rem; background: #efe3c6; border-radius: var(--radius-md); }
 .preview-name { font: 700 1.2rem var(--font-type); text-align: center; word-break: break-word; }
 .field-label { font-weight: 700; margin-top: 0.4rem; display: block; }
-.text-input { width: 100%; font: 1.1rem var(--font-ui); padding: 0.7rem; border-radius: var(--radius-sm); border: 2px solid #b9ab8c; background: #fffaf0; min-height: 48px; }
+.text-input { width: 100%; font: 1.1rem var(--font-ui); padding: 0.7rem; border-radius: var(--radius-sm); border: 2px solid #b9ab8c; background: #fffaf0; color: var(--ink); caret-color: var(--teal-dark);
+  color-scheme: light; /* the page is color-scheme: dark, which would draw typed text white on this cream field */ min-height: 48px; }
+.text-input::placeholder { color: #8a7d66; opacity: 1; }
 .text-input:focus { outline: none; border-color: var(--teal); }
 .field-error { color: var(--danger); min-height: 1.2em; margin: 0.25rem 0; font-weight: 600; }
 .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 0.4rem; }
