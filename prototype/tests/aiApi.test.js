@@ -267,3 +267,9 @@ test('a timeout while the reply body is downloading is reported as timeout, not 
   assert.equal(r.ok, false);
   assert.equal(r.reason, 'timeout');
 });
+
+test('parseModelJson pulls the JSON object out of surrounding prose', () => {
+  assert.deepEqual(parseModelJson('Sure! Here is the answer:\n{"a":1,"b":{"c":2}}\nHope that helps.'), { a: 1, b: { c: 2 } });
+  assert.equal(parseModelJson('no json here'), null);
+  assert.equal(parseModelJson('{broken'), null);
+});

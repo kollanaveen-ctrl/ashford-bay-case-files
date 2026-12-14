@@ -90,17 +90,26 @@ function extract(kind, data) {
   }
   const choice = data?.choices?.[0];
   if (choice?.finish_reason === 'content_filter') return { error: 'refusal' };
-  return { text: choice?.message?.content ?? '', usage: { input: data?.usage?.prompt_tokens ?? null, output: data?.usage?.completion_tokens ?? null }, model: data?.model };
+  return { text: choice?.message?.content ?? '', finish: choice?.finish_reason ?? null, usage: { input: data?.usage?.prompt_tokens ?? null, output: data?.usage?.completion_tokens ?? null }, model: data?.model };
 }
 
-export function parseModelJson(text) {
-  const trimmed = String(text ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+function parseObject(text) {
   try {
-    const value = JSON.parse(trimmed);
+    const value = JSON.parse(text);
     return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
   } catch {
     return null;
   }
+}
+
+/** Parses the model's JSON object; tolerates code fences and prose around it (common with free models). */
+export function parseModelJson(text) {
+  const trimmed = String(text ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const direct = parseObject(trimmed);
+  if (direct) return direct;
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  return start >= 0 && end > start ? parseObject(trimmed.slice(start, end + 1)) : null;
 }
 
 const ERROR_BODY_MAX = 300;
@@ -143,7 +152,11 @@ export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = gl
     const out = extract(provider.kind, data);
     if (out.error) return finish({ ok: false, reason: out.error });
     const json = parseModelJson(out.text);
-    if (!json) return finish({ ok: false, reason: 'malformed_json', usage: out.usage });
+    if (!json) {
+      // Shape only, never the text: it can echo the player's question.
+      console.error(JSON.stringify({ evt: 'ai_malformed_json', provider: provider.kind, model: out.model || provider.model, finish: out.finish ?? null, chars: String(out.text ?? '').length }));
+      return finish({ ok: false, reason: 'malformed_json', usage: out.usage });
+    }
     return finish({ ok: true, json, usage: out.usage, model: out.model || provider.model });
   } catch (error) {
     return finish({ ok: false, reason: error?.name === 'AbortError' ? 'timeout' : 'network_error' });
