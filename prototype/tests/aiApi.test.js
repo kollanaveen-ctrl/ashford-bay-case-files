@@ -8,7 +8,7 @@ import { resolveProvider, parseModelJson } from '../../api/_lib/model.js';
 import { cleanText } from '../../api/_lib/input.js';
 import { AT_DEDUCTION, LATE, TASK } from './aiFixtures.js';
 
-const ENV_KEYS = ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'ANTHROPIC_API_KEY', 'AI_MODEL'];
+const ENV_KEYS = ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'ANTHROPIC_API_KEY', 'AI_MODEL', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL'];
 const realFetch = globalThis.fetch;
 const realLog = console.log;
 let ipCounter = 0;
@@ -208,4 +208,51 @@ test('helpers: provider precedence, JSON parsing, limits, text cleaning', () => 
   assert.equal(cache.get('b'), undefined);
   assert.equal(hashText('x'), hashText('x'));
   assert.equal(cleanText('a\u0000b <script>‮ c'), 'a b script c');
+});
+
+test('OpenRouter: free model with fallbacks, strict JSON schema, live result, key never leaks', async () => {
+  quiet();
+  process.env.OPENROUTER_API_KEY = 'or-test-key';
+  let sent = null;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(init.headers.authorization, 'Bearer or-test-key');
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ model: 'z-ai/glm-5.3:free', choices: [{ message: { content: JSON.stringify(liveRival()) } }], usage: { prompt_tokens: 700, completion_tokens: 60 } }) };
+  };
+  const r = await call(rival, rivalBody({ question: 'unique-openrouter-1' }));
+  assert.equal(sent.model, 'z-ai/glm-5.3:free');
+  assert.ok(sent.models.length >= 2 && sent.models.every((m) => m.endsWith(':free') || m === 'openrouter/free'));
+  assert.equal(sent.response_format.type, 'json_schema');
+  assert.equal(sent.provider.require_parameters, true);
+  assert.equal(r.body.source, 'live');
+  assert.equal(r.body.model, 'z-ai/glm-5.3:free');
+  assert.ok(!JSON.stringify(r.body).includes('or-test-key'));
+});
+
+test('OpenRouter refusal is logged without the key and falls back offline', async () => {
+  quiet();
+  const errors = [];
+  const realError = console.error;
+  console.error = (line) => errors.push(line);
+  process.env.OPENROUTER_API_KEY = 'or-test-key';
+  globalThis.fetch = async () => ({ ok: false, status: 429, text: async () => '{"error":"rate limited for or-test-key"}' });
+  try {
+    const r = await call(rival, rivalBody({ question: 'unique-openrouter-2' }));
+    assert.equal(r.body.source, 'offline');
+    assert.equal(r.body.fallbackReason, 'http_429');
+    const logged = errors.join('\n');
+    assert.match(logged, /ai_provider_error/);
+    assert.match(logged, /"provider":"openrouter"/);
+    assert.ok(!logged.includes('or-test-key'), 'the key is redacted from logs');
+  } finally {
+    console.error = realError;
+  }
+});
+
+test('provider precedence: explicit keys beat the injected OIDC header; OpenRouter after gateway and Anthropic', () => {
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o' }, { 'x-vercel-oidc-token': 'h' }).kind, 'openrouter');
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).kind, 'anthropic');
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', AI_GATEWAY_API_KEY: 'g' }).kind, 'gateway');
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', OPENROUTER_MODEL: 'x/y:free' }).model, 'x/y:free');
 });

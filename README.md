@@ -99,6 +99,8 @@ Set them in **Vercel, Project, Settings, Environment Variables** (and for local 
 | `VERCEL_OIDC_TOKEN` | Alternative to the key; Vercel provides it on deployments and via `vercel env pull`. |
 | `ANTHROPIC_API_KEY` | Optional direct Anthropic fallback (`ANTHROPIC_MODEL` overrides its model, default `claude-haiku-5-5`). |
 | `AI_MODEL` | Optional. Overrides the Gateway model. Default `anthropic/claude-haiku-5.5`. |
+| `OPENROUTER_API_KEY` | Free alternative: an [OpenRouter](https://openrouter.ai/keys) key. Uses free models (`z-ai/glm-5.3:free`, falling back to other free models). Free models are rate-limited and some providers may log prompts; prompts hold only case facts and the player's typed question. |
+| `OPENROUTER_MODEL` | Optional. Overrides the OpenRouter model. |
 
 With none of these set the functions still answer, with the authored **Offline** result (`fallbackReason: no_credentials`).
 

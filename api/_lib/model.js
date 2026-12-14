@@ -1,24 +1,30 @@
 // Calls the language model with plain fetch (no SDK). Providers, in order of precedence:
 //   1. Vercel AI Gateway (OpenAI-compatible) with AI_GATEWAY_API_KEY, or VERCEL_OIDC_TOKEN from the environment
 //   2. Anthropic Messages API with ANTHROPIC_API_KEY
-//   3. Vercel AI Gateway with the x-vercel-oidc-token request header (injected by Vercel on deployments)
+//   3. OpenRouter (OpenAI-compatible) with OPENROUTER_API_KEY, free models by default
+//   4. Vercel AI Gateway with the x-vercel-oidc-token request header (injected by Vercel on deployments)
 // Secrets never leave this module: results carry only the model name, usage and latency.
 
 export const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-5.5';
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+// Free models with structured-output support; OpenRouter tries them in order when one is busy or rate-limited.
+export const DEFAULT_OPENROUTER_MODEL = 'z-ai/glm-5.3:free';
+export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['meta/muse-ember-1.1:free', 'openrouter/free']);
 export const MODEL_TIMEOUT_MS = 7000;
 // Room for a short JSON reply plus Haiku 5.5's (adaptive, low-effort) thinking. Replies themselves are capped far lower.
 export const MAX_TOKENS = 600;
 const ANTHROPIC_VERSION = '2026-10-21';
 
-/** @returns {{ kind: 'gateway'|'anthropic', token: string, model: string } | null} */
+/** @returns {{ kind: 'gateway'|'anthropic'|'openrouter', auth: string, token: string, model: string } | null} */
 export function resolveProvider(env = {}, headers = {}) {
   const gatewayModel = env.AI_MODEL || DEFAULT_GATEWAY_MODEL;
   if (env.AI_GATEWAY_API_KEY) return { kind: 'gateway', auth: 'api_key', token: env.AI_GATEWAY_API_KEY, model: gatewayModel };
   if (env.VERCEL_OIDC_TOKEN) return { kind: 'gateway', auth: 'oidc_env', token: env.VERCEL_OIDC_TOKEN, model: gatewayModel };
   if (env.ANTHROPIC_API_KEY) return { kind: 'anthropic', auth: 'api_key', token: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL };
+  if (env.OPENROUTER_API_KEY) return { kind: 'openrouter', auth: 'api_key', token: env.OPENROUTER_API_KEY, model: env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL };
   const headerToken = headers['x-vercel-oidc-token'];
   if (typeof headerToken === 'string' && headerToken) return { kind: 'gateway', auth: 'oidc_header', token: headerToken, model: gatewayModel };
   return null;
@@ -34,6 +40,24 @@ function gatewayRequest(provider, { system, user, schema, schemaName }) {
       // No temperature: Claude Haiku 5.5 rejects non-default sampling parameters.
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
+    },
+  };
+}
+
+function openRouterRequest(provider, { system, user, schema, schemaName }) {
+  const fallbacks = OPENROUTER_FALLBACK_MODELS.filter((m) => m !== provider.model);
+  return {
+    url: OPENROUTER_URL,
+    headers: { authorization: `Bearer ${provider.token}`, 'content-type': 'application/json', 'x-title': 'Sherlock Holmes' },
+    body: {
+      model: provider.model,
+      models: [provider.model, ...fallbacks],
+      max_tokens: MAX_TOKENS,
+      temperature: 0.4,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
+      provider: { require_parameters: true }, // only route to hosts that honour the JSON schema
+      reasoning: { effort: 'low', exclude: true }, // keep thinking short so the JSON reply fits in MAX_TOKENS
     },
   };
 }
@@ -93,7 +117,8 @@ async function logProviderError(provider, response) {
 export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = globalThis.fetch, timeoutMs = MODEL_TIMEOUT_MS } = {}) {
   const provider = resolveProvider(env, headers);
   if (!provider) return { ok: false, reason: 'no_credentials', model: null, latencyMs: 0 };
-  const request = provider.kind === 'anthropic' ? anthropicRequest(provider, prompt) : gatewayRequest(provider, prompt);
+  const build = { anthropic: anthropicRequest, openrouter: openRouterRequest }[provider.kind] ?? gatewayRequest;
+  const request = build(provider, prompt);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const started = Date.now();
