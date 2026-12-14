@@ -16,11 +16,11 @@ const ANTHROPIC_VERSION = '2026-10-21';
 /** @returns {{ kind: 'gateway'|'anthropic', token: string, model: string } | null} */
 export function resolveProvider(env = {}, headers = {}) {
   const gatewayModel = env.AI_MODEL || DEFAULT_GATEWAY_MODEL;
-  if (env.AI_GATEWAY_API_KEY) return { kind: 'gateway', token: env.AI_GATEWAY_API_KEY, model: gatewayModel };
-  if (env.VERCEL_OIDC_TOKEN) return { kind: 'gateway', token: env.VERCEL_OIDC_TOKEN, model: gatewayModel };
-  if (env.ANTHROPIC_API_KEY) return { kind: 'anthropic', token: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL };
+  if (env.AI_GATEWAY_API_KEY) return { kind: 'gateway', auth: 'api_key', token: env.AI_GATEWAY_API_KEY, model: gatewayModel };
+  if (env.VERCEL_OIDC_TOKEN) return { kind: 'gateway', auth: 'oidc_env', token: env.VERCEL_OIDC_TOKEN, model: gatewayModel };
+  if (env.ANTHROPIC_API_KEY) return { kind: 'anthropic', auth: 'api_key', token: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL };
   const headerToken = headers['x-vercel-oidc-token'];
-  if (typeof headerToken === 'string' && headerToken) return { kind: 'gateway', token: headerToken, model: gatewayModel };
+  if (typeof headerToken === 'string' && headerToken) return { kind: 'gateway', auth: 'oidc_header', token: headerToken, model: gatewayModel };
   return null;
 }
 
@@ -74,6 +74,17 @@ export function parseModelJson(text) {
   }
 }
 
+const ERROR_BODY_MAX = 300;
+
+/** Logs why the provider refused a call: status, provider, auth source and the provider's own error text (never the token or player text). */
+async function logProviderError(provider, response) {
+  const body = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+  console.error(JSON.stringify({
+    evt: 'ai_provider_error', status: response.status, provider: provider.kind, auth: provider.auth, model: provider.model,
+    body: String(body).replaceAll(provider.token, '[token]').slice(0, ERROR_BODY_MAX),
+  }));
+}
+
 /**
  * @param {{ system: string, user: string, schema: object, schemaName: string }} prompt
  * @param {{ env?: object, headers?: object, fetchImpl?: Function, timeoutMs?: number }} deps
@@ -91,7 +102,10 @@ export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = gl
     const response = await fetchImpl(request.url, {
       method: 'POST', headers: request.headers, body: JSON.stringify(request.body), signal: controller.signal,
     });
-    if (!response.ok) return finish({ ok: false, reason: `http_${response.status}` });
+    if (!response.ok) {
+      await logProviderError(provider, response);
+      return finish({ ok: false, reason: `http_${response.status}` });
+    }
     const data = await response.json().catch(() => null);
     if (!data) return finish({ ok: false, reason: 'malformed_json' });
     const out = extract(provider.kind, data);
