@@ -6,6 +6,7 @@ import { icon } from '../ui/icons.js';
 import { coachTip } from '../ui/coach.js';
 import { partnersUnlocked, findTask } from '../logic/caseLogic.js';
 import { HINT_STEPS } from '../ui/hints.js';
+import { enterLandscape } from '../ui/landscape.js';
 
 function unlockCondition(ctx, member) {
   if (!member.unlockTask) return 'Joins later in the story.';
@@ -61,6 +62,7 @@ function play(ctx, route, scene, view) {
     return;
   }
   view.started = true;
+  enterLandscape(); // Android phones held upright: full screen + sideways (needs this tap; no-op elsewhere)
   ctx.dispatch({ type: 'START_SCENE', sceneId: scene.id });
   ctx.setLastPartner(view.chosen.id);
   ctx.navigate({ name: 'scene', sceneId: scene.id, taskId: route.taskId ?? null, partnerId: view.chosen.id });
