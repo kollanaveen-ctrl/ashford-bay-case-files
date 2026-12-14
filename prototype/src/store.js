@@ -1,6 +1,10 @@
 // A tiny state store plus validation of saved progress loaded from localStorage.
-import { STATE_VERSION } from './logic/reducer.js';
+import { STATE_VERSION, FIRST_CASE, MAX_LIVES, freshSlot } from './logic/state.js';
+import { migrateState } from './logic/migrate.js';
+import { normalizeCases } from './logic/reducer.js';
 import { AVATARS, BADGE_COLORS } from './data/team.js';
+
+export { migrateState };
 
 export function createStore(reducer, initialState) {
   let state = initialState;
@@ -22,64 +26,68 @@ export function createStore(reducer, initialState) {
   };
 }
 
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const isCount = (n) => Number.isFinite(n) && n >= 0;
 const isStringList = (list) => Array.isArray(list) && list.every((x) => typeof x === 'string');
-
 const isNullableString = (v) => v === null || typeof v === 'string';
+const isNullableCount = (v) => v === null || isCount(v);
 const isNumberList = (list) => Array.isArray(list) && list.every(Number.isInteger);
-
-/** Chapters the player already entered / finished, worked out from the tasks they have done. */
-function playedChapters(caseData, doneTasks) {
-  if (!caseData || !Array.isArray(doneTasks)) return { seen: [], finished: [] };
-  const tasksOf = (n) => caseData.tasks.filter((t) => t.chapter === n);
-  const seen = caseData.chapters.filter((c) => tasksOf(c.n).some((t) => doneTasks.includes(t.id))).map((c) => c.n);
-  const finished = caseData.chapters.filter((c) => tasksOf(c.n).every((t) => doneTasks.includes(t.id))).map((c) => c.n);
-  return { seen, finished };
-}
-
-/** Upgrades older saves to the current format so players keep their progress. */
-export function migrateState(data, caseData) {
-  if (!data || typeof data !== 'object' || data.version !== 1) return data;
-  // They have already played: skip the intro, and the chapter cards and rewards for chapters they have passed.
-  const { seen, finished } = playedChapters(caseData, data.progress?.doneTasks);
-  return {
-    ...data,
-    version: 2,
-    profile: { name: null, avatar: null, color: null },
-    resources: { ...data.resources, xp: 0 },
-    meta: { introSeen: true, epilogueSeen: Boolean(data.progress?.solved), tips: [], chaptersSeen: seen, chapterRewards: finished },
-  };
-}
-
 const isKnownOrNull = (value, list) => value === null || list.includes(value);
 
-function isValidState(data) {
-  if (!data || typeof data !== 'object' || data.version !== STATE_VERSION) return false;
-  const { resources: r, progress: p, sceneTotals, profile, meta } = data;
-  const resourcesOk = r && ['energy', 'stars', 'coins', 'xp'].every((k) => isCount(r[k]));
-  const progressOk = p
-    && ['doneTasks', 'evidence', 'traits', 'suspects'].every((k) => isStringList(p[k]))
-    && (p.weapon === null || typeof p.weapon === 'string')
-    && typeof p.solved === 'boolean' && isCount(p.wrongArrests);
-  const totalsOk = sceneTotals && typeof sceneTotals === 'object'
-    && Object.values(sceneTotals).every(isCount);
-  const profileOk = profile && isNullableString(profile.name)
-    && isKnownOrNull(profile.avatar, AVATARS.map((a) => a.id)) && isKnownOrNull(profile.color, BADGE_COLORS);
-  const metaOk = meta && typeof meta.introSeen === 'boolean' && typeof meta.epilogueSeen === 'boolean'
-    && isStringList(meta.tips) && isNumberList(meta.chaptersSeen) && isNumberList(meta.chapterRewards);
-  return Boolean(resourcesOk && progressOk && totalsOk && profileOk && metaOk);
+function isValidProgress(p) {
+  return isObject(p)
+    && ['doneTasks', 'evidence', 'traits', 'suspects', 'deductions', 'mistakes'].every((k) => isStringList(p[k]))
+    && isNullableString(p.weapon) && typeof p.solved === 'boolean' && isCount(p.wrongArrests)
+    && Number.isInteger(p.lives) && p.lives >= 0 && p.lives <= MAX_LIVES
+    && typeof p.failed === 'boolean' && isNullableCount(p.startedAt);
 }
 
-/** Finds the first saved id that the current case data doesn't know (e.g. after content was renamed). */
-function findUnknownId(data, caseData) {
-  const { progress: p } = data;
+function isValidMeta(meta) {
+  return isObject(meta) && ['introSeen', 'epilogueSeen', 'completeSeen'].every((k) => typeof meta[k] === 'boolean')
+    && isStringList(meta.tips) && isNumberList(meta.chaptersSeen) && isNumberList(meta.chapterRewards);
+}
+
+function isValidSlot(slot) {
+  return isObject(slot) && isValidProgress(slot.progress) && isValidMeta(slot.meta)
+    && isObject(slot.sceneTotals) && Object.values(slot.sceneTotals).every(isCount);
+}
+
+function isValidRecord(r) {
+  return isObject(r) && typeof r.solved === 'boolean' && typeof r.firstClearClaimed === 'boolean'
+    && isCount(r.bestScore) && isNullableCount(r.bestTimeMs) && isCount(r.plays)
+    && isNumberList(r.chapterRewards) && isStringList(r.deductionRewards) && (r.last === null || isObject(r.last));
+}
+
+function isValidStats(s) {
+  return isObject(s) && Array.isArray(s.scenes) && s.scenes.every(isObject)
+    && ['hintsUsed', 'wrongTaps', 'deductionsCorrect', 'deductionsWrong', 'retries'].every((k) => isCount(s[k]))
+    && isObject(s.mistakesBySkill) && Object.values(s.mistakesBySkill).every(isCount);
+}
+
+function isValidGlobal(data) {
+  const { resources: r, profile, flags } = data;
+  const resourcesOk = isObject(r) && ['energy', 'stars', 'coins', 'xp'].every((k) => isCount(r[k]));
+  const profileOk = isObject(profile) && isNullableString(profile.name)
+    && isKnownOrNull(profile.avatar, AVATARS.map((a) => a.id)) && isKnownOrNull(profile.color, BADGE_COLORS);
+  const flagsOk = isObject(flags) && Object.values(flags).every((v) => typeof v === 'boolean');
+  return resourcesOk && profileOk && flagsOk && typeof data.activeCase === 'string';
+}
+
+function isValidState(data) {
+  if (!isObject(data) || data.version !== STATE_VERSION || !isValidGlobal(data)) return false;
+  return isValidSlot(data) && isObject(data.caseSlots) && Object.values(data.caseSlots).every(isValidSlot)
+    && isObject(data.records) && Object.values(data.records).every(isValidRecord) && isValidStats(data.stats);
+}
+
+/** Finds the first saved id in a slot that its case doesn't know (e.g. after content was renamed). */
+function findUnknownId(progress, caseData) {
   const taskIds = new Set(caseData.tasks.map((t) => t.id));
   const checks = [
-    ['task', p.doneTasks, (id) => taskIds.has(id)],
-    ['evidence', p.evidence, (id) => id in caseData.evidence],
-    ['trait', p.traits, (id) => id in caseData.traits],
-    ['suspect', p.suspects, (id) => id in caseData.suspects],
-    ['weapon', p.weapon === null ? [] : [p.weapon], (id) => id in caseData.evidence],
+    ['task', progress.doneTasks, (id) => taskIds.has(id)],
+    ['evidence', progress.evidence, (id) => id in caseData.evidence],
+    ['trait', progress.traits, (id) => id in caseData.traits],
+    ['suspect', progress.suspects, (id) => id in caseData.suspects],
+    ['weapon', progress.weapon === null ? [] : [progress.weapon], (id) => id in caseData.evidence],
   ];
   for (const [kind, ids, known] of checks) {
     const bad = ids.find((id) => !known(id));
@@ -88,22 +96,45 @@ function findUnknownId(data, caseData) {
   return null;
 }
 
+/** Checks the active slot and every parked slot against the case it belongs to (unknown cases are kept as-is). */
+function findUnknownInSave(data, cases) {
+  const slots = [[data.activeCase, data], ...Object.entries(data.caseSlots)];
+  for (const [caseId, slot] of slots) {
+    const unknown = cases[caseId] ? findUnknownId(slot.progress, cases[caseId]) : null;
+    if (unknown) return `${unknown} in ${caseId}`;
+  }
+  return null;
+}
+
+/** A save whose active case is not available (e.g. content removed) parks that case and reopens case 1. */
+function repairActiveCase(data, cases) {
+  if (cases[data.activeCase] || !cases[FIRST_CASE]) return data;
+  const { [FIRST_CASE]: saved, ...others } = data.caseSlots;
+  const first = saved ?? freshSlot(data.meta.tips, true);
+  const parked = { progress: data.progress, sceneTotals: data.sceneTotals, meta: data.meta };
+  return { ...data, activeCase: FIRST_CASE, ...first, caseSlots: { ...others, [data.activeCase]: parked } };
+}
+
 /**
  * @param {string|null} raw text read from storage
  * @param {object} fallback state to use when there is no valid save
- * @param {object} [caseData] when given, saved ids must exist in this case
+ * @param {object} [casesOrCase] case registry (or one case); when given, saved ids must exist in their case
  * @returns {{ state: object, error: string|null }}
  */
-export function parseSavedState(raw, fallback, caseData) {
+export function parseSavedState(raw, fallback, casesOrCase) {
   if (raw === null || raw === undefined) return { state: fallback, error: null };
+  const cases = casesOrCase ? normalizeCases(casesOrCase) : null;
   let data;
   try {
-    data = migrateState(JSON.parse(raw), caseData);
+    data = migrateState(JSON.parse(raw), cases?.[FIRST_CASE]);
   } catch {
     return { state: fallback, error: 'Saved progress is not valid JSON' };
   }
   if (!isValidState(data)) return { state: fallback, error: 'Saved progress has an unexpected shape' };
-  const unknown = caseData ? findUnknownId(data, caseData) : null;
+  if (!cases) return { state: data, error: null };
+  const repaired = repairActiveCase(data, cases);
+  if (!cases[repaired.activeCase]) return { state: fallback, error: `Saved progress refers to an unknown case "${repaired.activeCase}"` };
+  const unknown = findUnknownInSave(repaired, cases);
   if (unknown) return { state: fallback, error: `Saved progress refers to an unknown ${unknown}` };
-  return { state: data, error: null };
+  return { state: repaired, error: null };
 }

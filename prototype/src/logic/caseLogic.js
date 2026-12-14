@@ -39,9 +39,27 @@ export function knownTraitsOf(caseData, progress, suspectId) {
   return suspect.traits.filter((t) => progress.traits.includes(t));
 }
 
+/** The arrest needs the key evidence, every culprit trait, and every rival deduction finished. */
 export function canArrest(caseData, progress) {
   return progress.weapon === caseData.weaponId
-    && caseData.killerTraits.every((t) => progress.traits.includes(t));
+    && caseData.killerTraits.every((t) => progress.traits.includes(t))
+    && caseData.tasks.filter((t) => t.type === 'deduction').every((t) => isTaskDone(progress, t.id));
+}
+
+/** Evidence ids that may back an accusation (falls back to the key evidence when the case lists none). */
+export function supportingEvidence(caseData) {
+  return Array.isArray(caseData.arrestEvidence) && caseData.arrestEvidence.length ? caseData.arrestEvidence : [caseData.weaponId];
+}
+
+/** True when at least one evidence id is chosen and every chosen id supports the accusation. */
+export function isAccusationSupported(caseData, evidenceIds) {
+  const allowed = supportingEvidence(caseData);
+  return Array.isArray(evidenceIds) && evidenceIds.length > 0 && evidenceIds.every((id) => allowed.includes(id));
+}
+
+/** Scene ids used by this case's tasks, in story order. */
+export function caseSceneIds(caseData) {
+  return [...new Set(caseData.tasks.filter((t) => t.type === 'scene').map((t) => t.sceneId))];
 }
 
 export function isKiller(caseData, suspectId) {
@@ -88,17 +106,20 @@ export function journal(caseData, progress) {
 
 /**
  * The next story moment to show before the case file, or null when the player is free to play.
- * Order: create detective -> briefing -> wrap up finished chapters -> open the current chapter -> epilogue.
- * @returns {{ kind: 'profile'|'intro'|'chapterEnd'|'chapterOpen'|'epilogue', n?: number } | null}
+ * Order: create detective -> briefing -> case failed -> wrap up finished chapters -> open the current chapter
+ * -> case complete summary (once) -> epilogue.
+ * @returns {{ kind: 'profile'|'intro'|'failed'|'chapterEnd'|'chapterOpen'|'complete'|'epilogue', n?: number } | null}
  */
 export function nextStoryBeat(caseData, state) {
   const { profile, progress, meta } = state;
   if (!profile.name) return { kind: 'profile' };
   if (!meta.introSeen) return { kind: 'intro' };
+  if (progress.failed) return { kind: 'failed' };
   const unclaimed = caseData.chapters.find((c) => isChapterComplete(caseData, progress, c.n) && !meta.chapterRewards.includes(c.n));
   if (unclaimed) return { kind: 'chapterEnd', n: unclaimed.n };
   const current = currentChapter(caseData, progress);
   if (!isChapterComplete(caseData, progress, current) && !meta.chaptersSeen.includes(current)) return { kind: 'chapterOpen', n: current };
+  if (progress.solved && !meta.completeSeen) return { kind: 'complete' };
   if (progress.solved && !meta.epilogueSeen) return { kind: 'epilogue' };
   return null;
 }

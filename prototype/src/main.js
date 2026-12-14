@@ -1,9 +1,9 @@
 // Entry point: loads progress and settings, builds the game context, switches screens, and runs the
 // story "director" that decides which story moment comes next whenever the player returns to the case.
-import { CASE_01 } from './data/case01.js';
-import { SCENES } from './data/scenes.js';
+import { CASES, CASE_ORDER, ALL_SCENES } from './data/cases.js';
 import { TEAM, AVATARS } from './data/team.js';
 import { createReducer, createInitialState } from './logic/reducer.js';
+import { FIRST_CASE } from './logic/state.js';
 import { nextStoryBeat, speakerOf } from './logic/caseLogic.js';
 import { parseSettings } from './logic/settings.js';
 import { fillTemplate } from './logic/text.js';
@@ -23,6 +23,12 @@ import { renderPuzzleScreen } from './screens/puzzle.js';
 import { renderTalkScreen, renderLabScreen, renderVerdictScreen } from './screens/story.js';
 import { renderArrestScreen } from './screens/arrest.js';
 import { renderCutscene, renderChapterCard } from './screens/cutscene.js';
+import { renderCaseSelect } from './screens/caseSelect.js';
+import { renderCaseFailed } from './screens/caseFailed.js';
+import { renderCaseComplete } from './screens/caseComplete.js';
+import { renderRivalScreen } from './screens/rival.js';
+import { renderInterrogateScreen } from './screens/interrogate.js';
+import { renderAiDebug } from './screens/aiDebug.js';
 
 const SAVE_KEY = 'ashford-bay-proto-v1';
 const SETTINGS_KEY = 'ashford-bay-settings-v1';
@@ -33,6 +39,8 @@ const VIEWS = {
   home: renderHome, profile: renderProfile, settings: renderSettings, tablet: renderTablet, board: renderTablet,
   partner: renderPartnerSelect, scene: renderSceneScreen, puzzle: renderPuzzleScreen, talk: renderTalkScreen,
   lab: renderLabScreen, arrest: renderArrestScreen, verdict: renderVerdictScreen, cutscene: renderCutscene, chapter: renderChapterCard,
+  cases: renderCaseSelect, failed: renderCaseFailed, complete: renderCaseComplete,
+  deduction: renderRivalScreen, interrogate: renderInterrogateScreen, aidebug: renderAiDebug,
 };
 
 function readStorage(key) {
@@ -55,7 +63,7 @@ function writeStorage(key, value) {
 function loadSavedState() {
   const { value: raw, error: readError } = readStorage(SAVE_KEY);
   if (readError) showToast('Saving is not available in this browser, so progress will not be kept.');
-  const { state, error } = parseSavedState(raw, createInitialState(), CASE_01);
+  const { state, error } = parseSavedState(raw, createInitialState(), CASES);
   if (error) {
     console.error('Discarded saved progress:', error);
     writeStorage(`${SAVE_KEY}-backup`, raw);
@@ -82,6 +90,8 @@ const BEAT_ROUTES = {
   chapterOpen: (beat) => ({ name: 'chapter', n: beat.n, mode: 'open' }),
   chapterEnd: (beat) => ({ name: 'chapter', n: beat.n, mode: 'complete' }),
   epilogue: () => ({ name: 'cutscene', script: 'epilogue' }),
+  failed: () => ({ name: 'failed' }),
+  complete: () => ({ name: 'complete' }),
 };
 
 function showLevelUp(ctx, level) {
@@ -96,7 +106,7 @@ function showLevelUp(ctx, level) {
 }
 
 function start() {
-  const store = createStore(createReducer(CASE_01, SCENES), loadSavedState());
+  const store = createStore(createReducer(CASES, ALL_SCENES, { order: CASE_ORDER }), loadSavedState());
   const topbarEl = document.getElementById('topbar');
   const screenEl = document.getElementById('screen');
   let settings = loadSettings();
@@ -106,7 +116,8 @@ function start() {
   const ctx = {
     getState: store.getState,
     dispatch: store.dispatch,
-    caseData: CASE_01, scenes: SCENES, team: TEAM, rng: Math.random,
+    scenes: ALL_SCENES, team: TEAM, rng: Math.random,
+    cases: CASES, caseOrder: CASE_ORDER,
     sfx: createSfx(() => settings),
     settings: () => settings,
     setSettings(next) {
@@ -116,18 +127,28 @@ function start() {
       if (!writeStorage(SETTINGS_KEY, JSON.stringify(next))) showToast('Settings could not be saved.');
     },
     speaker(id) {
-      if (id !== 'player') return speakerOf(CASE_01, id);
+      if (id !== 'player') return speakerOf(ctx.caseData, id);
       const { profile } = store.getState();
       const look = AVATARS.find((a) => a.id === profile.avatar);
-      return { ...CASE_01.characters.player, name: profile.name ?? 'You', image: (look ?? AVATARS[0]).image, color: profile.color ?? '#16a085' };
+      return { ...ctx.caseData.characters.player, name: profile.name ?? 'You', image: (look ?? AVATARS[0]).image, color: profile.color ?? '#16a085' };
     },
     fill: (text) => fillTemplate(text, { player: store.getState().profile.name ?? 'Rookie' }),
     lastPartner: () => nav.lastPartner,
     setLastPartner: (id) => { nav.lastPartner = id; },
     navigate,
     toCase(tab = 'case') {
-      const beat = nextStoryBeat(CASE_01, store.getState());
+      const beat = nextStoryBeat(ctx.caseData, store.getState());
       navigate(beat ? BEAT_ROUTES[beat.kind](beat) : { name: 'tablet', tab });
+    },
+    /** Opens a case (if unlocked) and goes to its next story moment. @returns {boolean} true when it opened */
+    selectCase(caseId) {
+      store.dispatch({ type: 'SELECT_CASE', caseId });
+      if (store.getState().activeCase !== caseId) {
+        showToast('That case is still locked. Solve the case before it first.');
+        return false;
+      }
+      ctx.toCase();
+      return true;
     },
     back() {
       const target = nav.previous && SAFE_BACK_ROUTES.has(nav.previous.name) ? nav.previous : null;
@@ -141,11 +162,17 @@ function start() {
     },
   };
 
+  // The active case can change (case selection), so screens always read it through this getter.
+  Object.defineProperty(ctx, 'caseData', {
+    enumerable: true,
+    get: () => CASES[store.getState().activeCase] ?? CASES[FIRST_CASE],
+  });
+
   function showError(error) {
     console.error('Screen failed to render', nav.route, error);
     screenEl.replaceChildren(h('div', { class: 'panel error-panel' }, h('p', {}, 'Something went wrong on this screen.'),
       h('div', { class: 'modal-actions' },
-        button('Restart case', () => { store.dispatch({ type: 'RESET' }); ctx.toCase(); }, 'ghost'),
+        button('Restart case', () => { store.dispatch({ type: 'RESTART_CASE' }); ctx.toCase(); }, 'ghost'),
         button('Back to the case file', () => navigate({ name: 'tablet', tab: 'case' }), 'primary'))));
   }
 
@@ -200,7 +227,7 @@ function start() {
     if (document.hidden) ctx.sfx.music.stop(); else if (nav.interacted) ctx.sfx.music.sync();
   });
 
-  navigate({ name: 'home' });
+  navigate(new URLSearchParams(window.location.search).has('ai-debug') ? { name: 'aidebug' } : { name: 'home' });
   hideBootScreen();
 }
 

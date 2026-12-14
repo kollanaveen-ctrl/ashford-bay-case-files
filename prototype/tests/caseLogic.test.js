@@ -23,7 +23,8 @@ test('finishing the first scene unlocks the chapter 1 follow-ups', () => {
 
 test('chapter progress and current chapter follow completed tasks', () => {
   const progress = { ...emptyProgress(), doneTasks: ['c1_scene_market', 'c1_talk_nora'] };
-  assert.equal(chapterProgress(CASE_01, progress, 1), 50);
+  const ch1Count = CASE_01.tasks.filter((t) => t.chapter === 1).length;
+  assert.equal(chapterProgress(CASE_01, progress, 1), Math.round((2 / ch1Count) * 100));
   assert.equal(chapterProgress(CASE_01, progress, 2), 0);
   assert.equal(currentChapter(CASE_01, progress), 1);
   const allDone = { ...emptyProgress(), doneTasks: CASE_01.tasks.map((t) => t.id) };
@@ -37,11 +38,13 @@ test('canAfford checks every cost entry', () => {
   assert.equal(canAfford({ stars: 0 }, undefined), true);
 });
 
-test('arrest needs the weapon and every killer trait', () => {
-  const partial = { ...emptyProgress(), weapon: 'iron_bar', traits: ['coffee'] };
+test('arrest needs the weapon, every killer trait and every rival deduction', () => {
+  const deductions = CASE_01.tasks.filter((t) => t.type === 'deduction').map((t) => t.id);
+  const partial = { ...emptyProgress(), weapon: 'iron_bar', traits: ['coffee'], doneTasks: deductions };
   assert.equal(canArrest(CASE_01, partial), false);
   const full = { ...partial, traits: ['coffee', 'tattoo'] };
   assert.equal(canArrest(CASE_01, full), true);
+  if (deductions.length) assert.equal(canArrest(CASE_01, { ...full, doneTasks: [] }), false);
 });
 
 test('only the killer matches every killer trait', () => {

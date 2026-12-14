@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createReducer, createInitialState, MAX_ENERGY } from '../src/logic/reducer.js';
 import { CASE_01 } from '../src/data/case01.js';
 import { SCENES } from '../src/data/scenes.js';
-import { deepFreeze } from './helpers.js';
+import { deepFreeze, finishTasks } from './helpers.js';
 
 const reduce = createReducer(CASE_01, SCENES);
 const run = (state, actions) => actions.reduce(reduce, state);
@@ -13,7 +13,10 @@ test('a new game has no detective yet, zero XP, and nothing seen', () => {
   const s = createInitialState();
   assert.deepEqual(s.profile, { name: null, avatar: null, color: null });
   assert.equal(s.resources.xp, 0);
-  assert.deepEqual(s.meta, { introSeen: false, epilogueSeen: false, tips: [], chaptersSeen: [], chapterRewards: [] });
+  assert.deepEqual(s.meta, { introSeen: false, epilogueSeen: false, completeSeen: false, tips: [], chaptersSeen: [], chapterRewards: [] });
+  assert.equal(s.version, 3);
+  assert.equal(s.activeCase, 'case01');
+  assert.equal(s.progress.lives, 3);
 });
 
 test('SET_PROFILE stores a valid name and look, and ignores invalid ones', () => {
@@ -49,7 +52,7 @@ test('CLAIM_CHAPTER pays once, and only for a finished chapter', () => {
   assert.equal(reduce(state, { type: 'CLAIM_CHAPTER', n: 1 }), state);
   const done = run(state, [
     { type: 'FINISH_SCENE', sceneId: 'harbour_workshop', score: BIG_SCORE },
-    ...CASE_01.tasks.filter((t) => t.chapter === 1).map((t) => ({ type: 'COMPLETE_TASK', taskId: t.id })),
+    ...finishTasks(CASE_01, CASE_01.tasks.filter((t) => t.chapter === 1)),
   ]);
   const paid = reduce(done, { type: 'CLAIM_CHAPTER', n: 1 });
   assert.ok(paid.resources.coins > done.resources.coins);
@@ -116,25 +119,26 @@ function readyToArrest() {
   return run(createInitialState(), [
     { type: 'FINISH_SCENE', sceneId: 'harbour_workshop', score: BIG_SCORE },
     { type: 'FINISH_SCENE', sceneId: 'boat_shed', score: BIG_SCORE },
-    ...CASE_01.tasks.filter((t) => t.type !== 'arrest').map((t) => ({ type: 'COMPLETE_TASK', taskId: t.id })),
+    ...finishTasks(CASE_01, CASE_01.tasks.filter((t) => t.type !== 'arrest')),
   ]);
 }
 
 test('a full walkthrough unlocks the arrest, and the right arrest solves the case', () => {
   const ready = readyToArrest();
   assert.equal(ready.progress.doneTasks.length, CASE_01.tasks.length - 1);
-  const solved = reduce(ready, { type: 'ARREST', suspectId: 'eli' });
+  const solved = reduce(ready, { type: 'ARREST', suspectId: 'eli', evidenceIds: ['iron_bar'] });
   assert.equal(solved.progress.solved, true);
   assert.ok(solved.progress.doneTasks.includes('c2_arrest'));
-  assert.equal(reduce(solved, { type: 'ARREST', suspectId: 'eli' }), solved);
+  assert.equal(reduce(solved, { type: 'ARREST', suspectId: 'eli', evidenceIds: ['iron_bar'] }), solved);
 });
 
-test('a wrong arrest costs a star and counts as a mistake', () => {
+test('a wrong arrest costs a life (not a star) and counts as a mistake', () => {
   const ready = readyToArrest();
-  const wrong = reduce(ready, { type: 'ARREST', suspectId: 'nora' });
+  const wrong = reduce(ready, { type: 'ARREST', suspectId: 'nora', evidenceIds: ['iron_bar'] });
   assert.equal(wrong.progress.solved, false);
   assert.equal(wrong.progress.wrongArrests, 1);
-  assert.equal(wrong.resources.stars, ready.resources.stars - 1);
+  assert.equal(wrong.progress.lives, 2);
+  assert.equal(wrong.resources.stars, ready.resources.stars);
 });
 
 test('ARREST is ignored before the arrest is unlocked or for unknown suspects', () => {
@@ -145,8 +149,10 @@ test('ARREST is ignored before the arrest is unlocked or for unknown suspects', 
 });
 
 test('REFILL_ENERGY, RESET and unknown actions', () => {
-  const tired = { ...createInitialState(), resources: { energy: 0, stars: 3, coins: 9 } };
+  const tired = { ...createInitialState(), resources: { energy: 0, stars: 3, coins: 9, xp: 0 } };
   assert.equal(reduce(tired, { type: 'REFILL_ENERGY' }).resources.energy, MAX_ENERGY);
   assert.deepEqual(reduce(tired, { type: 'RESET' }), createInitialState());
   assert.equal(reduce(tired, { type: 'DANCE' }), tired);
 });
+
+export { readyToArrest };

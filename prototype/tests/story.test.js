@@ -37,8 +37,16 @@ test('after the arrest: the last chapter ends, then the epilogue plays once', ()
   const solved = stateWith({ done: all, solved: true, metaPatch: { chaptersSeen: [1, 2], chapterRewards: [1] } });
   assert.deepEqual(nextStoryBeat(CASE_01, solved), { kind: 'chapterEnd', n: 2 });
   const ended = stateWith({ done: all, solved: true, metaPatch: { chaptersSeen: [1, 2], chapterRewards: [1, 2] } });
-  assert.deepEqual(nextStoryBeat(CASE_01, ended), { kind: 'epilogue' });
-  assert.equal(nextStoryBeat(CASE_01, { ...ended, meta: { ...ended.meta, epilogueSeen: true } }), null);
+  assert.deepEqual(nextStoryBeat(CASE_01, ended), { kind: 'complete' });
+  const summarised = { ...ended, meta: { ...ended.meta, completeSeen: true } };
+  assert.deepEqual(nextStoryBeat(CASE_01, summarised), { kind: 'epilogue' });
+  assert.equal(nextStoryBeat(CASE_01, { ...summarised, meta: { ...summarised.meta, epilogueSeen: true } }), null);
+});
+
+test('a failed case goes to the failed screen before anything else in the case', () => {
+  const failed = stateWith({ done: chapterTasks(1) });
+  const s = { ...failed, progress: { ...failed.progress, failed: true } };
+  assert.deepEqual(nextStoryBeat(CASE_01, s), { kind: 'failed' });
 });
 
 test('isChapterComplete is true only when every task of that chapter is done', () => {

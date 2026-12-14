@@ -1,5 +1,5 @@
 // The Case File ("tablet"): a case header, the active tab, and a bottom tab bar (thumb-friendly on phones).
-import { h } from '../ui/dom.js';
+import { h, button, withIcon } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { coachTip } from '../ui/coach.js';
 import { currentChapter, chapterProgress } from '../logic/caseLogic.js';
@@ -9,7 +9,7 @@ const TABS = [
   { id: 'case', icon: 'case', label: 'Case', render: caseTab, tip: 'This is your *Case File*. Your *next step* is always at the top: tap it to keep the story going.' },
   { id: 'scenes', icon: 'search', label: 'Scenes', render: scenesTab, tip: 'Replay *crime scenes* here to earn more *stars*. Stars pay for investigation steps.' },
   { id: 'evidence', icon: 'evidence', label: 'Evidence', render: evidenceTab, tip: 'Everything you find goes here. Badges show what still needs *examining* or the *lab*.' },
-  { id: 'suspects', icon: 'suspects', label: 'Suspects', render: suspectsTab, tip: 'Suspect cards show which *killer traits* each person matches. The killer matches *all* of them.' },
+  { id: 'suspects', icon: 'suspects', label: 'Suspects', render: suspectsTab, tip: 'Suspect cards show which *traits* each person matches. The culprit matches *all* of them. Tap *Question* to interview someone.' },
   { id: 'team', icon: 'team', label: 'Team', render: teamTab, tip: 'Your team. Before each search you pick a *partner*: partners give you *hints*.' },
 ];
 
@@ -40,7 +40,8 @@ function caseHeader(ctx) {
   return h('header', { class: 'case-header', style: { backgroundImage: `url(${chapter.image})` } },
     h('div', { class: 'case-header-shade' }),
     h('div', { class: 'case-header-text' },
-      h('div', { class: 'case-kicker' }, `${caseData.district} · Case #${caseData.number}`),
+      h('div', { class: 'case-kicker' }, `${caseData.district} · Case #${caseData.number}`,
+        button(withIcon('case', 'All cases'), () => ctx.navigate({ name: 'cases' }), 'ghost small case-switch')),
       h('h2', {}, caseData.title),
       h('div', { class: 'chapter-line' }, `Chapter ${n}: ${chapter.title}`, h('span', { class: 'pct' }, `${pct}%`)),
       h('div', { class: 'bar' }, h('div', { class: 'fill', style: { width: `${pct}%` } }))));

@@ -1,15 +1,19 @@
 // The five tabs of the Case File: Case, Scenes, Evidence, Suspects, Team.
-import { h, button, portrait, showToast, withIcon } from '../ui/dom.js';
+import { h, button, portrait, withIcon } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { evidencePicture, traitChip, traitIcon } from '../ui/cards.js';
 import {
   canAfford, chapterProgress, isChapterComplete, journal, knownTraitsOf, nextStep, availableTasks, unlockedSceneIds, isTaskDone,
+  caseSceneIds,
 } from '../logic/caseLogic.js';
 import { starsForTotal } from '../logic/scoring.js';
+import { isCaseUnlocked, nextCaseId } from '../logic/campaign.js';
 
-const TYPE_ICON = { scene: 'search', talk: 'talk', puzzle: 'puzzle', lab: 'lab', arrest: 'arrest' };
-const TYPE_VERB = { scene: 'Investigate', talk: 'Talk', puzzle: 'Examine', lab: 'Analyse', arrest: 'Arrest!' };
+const TYPE_ICON = { scene: 'search', talk: 'talk', puzzle: 'puzzle', lab: 'lab', arrest: 'arrest', deduction: 'verdict' };
+const TYPE_VERB = { scene: 'Investigate', talk: 'Talk', puzzle: 'Examine', lab: 'Analyse', arrest: 'Accuse!', deduction: 'Challenge Rowan' };
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const culprit = (caseData) => caseData.culpritLabel ?? 'killer';
 
 /** Opens the screen for a case step (scenes go through partner selection first). */
 export function startTask(ctx, task) {
@@ -19,7 +23,7 @@ export function startTask(ctx, task) {
   }
   if (!canAfford(ctx.getState().resources, task.cost)) {
     ctx.sfx.play('miss');
-    showToast(`You need ${task.cost.stars} star${task.cost.stars === 1 ? '' : 's'}. Replay a crime scene (Scenes tab) to earn more.`);
+    offerStars(ctx, task);
     return;
   }
   ctx.navigate({ name: task.type, taskId: task.id });
@@ -29,10 +33,36 @@ export function startScene(ctx, sceneId, taskId = null) {
   const scene = ctx.scenes[sceneId];
   if (ctx.getState().resources.energy < scene.energyCost) {
     ctx.sfx.play('miss');
-    showToast('Not enough energy. Tap Refill at the top for a coffee break.');
+    offerBreak(ctx, () => ctx.navigate({ name: 'partner', sceneId, taskId }));
     return;
   }
   ctx.navigate({ name: 'partner', sceneId, taskId });
+}
+
+/** Out of energy: a coffee break is always free, so the player is never stuck. */
+function offerBreak(ctx, then) {
+  openModal({
+    title: 'Out of energy',
+    body: [h('p', {}, 'Searching a scene takes energy. Take a coffee break to refill it. It is free.')],
+    actions: [
+      { label: 'Not now', variant: 'ghost' },
+      { label: 'Take a break (free)', onClick: () => { ctx.dispatch({ type: 'REFILL_ENERGY' }); then(); } },
+    ],
+  });
+}
+
+/** Not enough stars: replaying a scene always earns stars (a free coffee break pays for the energy). */
+function offerStars(ctx, task) {
+  const scenes = unlockedSceneIds(ctx.caseData, ctx.getState().progress);
+  const best = scenes[0];
+  openModal({
+    title: 'You need more stars',
+    body: [h('p', {}, `This step costs ${task.cost.stars} star${task.cost.stars === 1 ? '' : 's'}. Replay a crime scene to earn stars: even a fully starred scene pays a bonus star for a good run.`)],
+    actions: [
+      { label: 'Later', variant: 'ghost' },
+      ...(best ? [{ label: 'Replay a scene', onClick: () => startScene(ctx, best) }] : []),
+    ],
+  });
 }
 
 /** What a step costs, as an icon + number (or "Free"). */
@@ -53,15 +83,23 @@ function taskRow(ctx, task) {
 
 function nextStepCard(ctx) {
   const { progress } = ctx.getState();
-  const step = nextStep(ctx.caseData, progress);
-  if (!step) {
-    return h('div', { class: 'next-card done paper' }, h('div', { class: 'next-kicker' }, withIcon('trophy', 'Case closed')),
-      h('strong', {}, `You solved "${ctx.caseData.title}"!`), h('p', { class: 'muted' }, 'Case 2 is coming soon. Replay scenes to collect every star.'));
-  }
+  const step = progress.solved ? null : nextStep(ctx.caseData, progress);
+  if (!step) return caseClosedCard(ctx);
   return h('div', { class: 'next-card paper' },
     h('div', { class: 'next-kicker' }, 'Next step'),
     h('div', { class: 'next-main' }, h('span', { class: 'next-icon' }, icon(TYPE_ICON[step.type])), h('strong', {}, step.label)),
     button([h('span', {}, TYPE_VERB[step.type]), costTag(ctx, step)], () => startTask(ctx, step), 'primary big next-go'));
+}
+
+function caseClosedCard(ctx) {
+  const next = nextCaseId(ctx.caseOrder ?? [], ctx.caseData.id);
+  const nextOpen = next && ctx.cases?.[next] && isCaseUnlocked(ctx.caseOrder, ctx.getState().records, next);
+  return h('div', { class: 'next-card done paper' }, h('div', { class: 'next-kicker' }, withIcon('trophy', 'Case closed')),
+    h('strong', {}, `You solved "${ctx.caseData.title}"!`),
+    h('p', { class: 'muted' }, nextOpen ? 'A new case is waiting. Replay scenes here to collect every star.' : 'Replay scenes to collect every star.'),
+    h('div', { class: 'modal-actions' },
+      nextOpen ? button(withIcon('next', `Case #${ctx.cases[next].number}: ${ctx.cases[next].title}`), () => ctx.selectCase(next), 'primary') : null,
+      button(withIcon('case', 'Case selection'), () => ctx.navigate({ name: 'cases' }), nextOpen ? 'ghost' : 'primary')));
 }
 
 function killerProfile(ctx) {
@@ -72,10 +110,10 @@ function killerProfile(ctx) {
   const slot = (label, picture, value) => h('div', { class: `slot ${value ? '' : 'empty'}` },
     h('div', { class: 'slot-label' }, label),
     h('div', { class: 'slot-value' }, value ? [picture, h('span', {}, value)] : [icon('unknown'), h('span', {}, 'Unknown')]));
-  return h('section', { class: 'panel' }, h('h3', {}, 'Killer profile'),
+  return h('section', { class: 'panel' }, h('h3', {}, `${capitalize(culprit(caseData))} profile`),
     h('div', { class: 'slots' },
-      slot('Weapon', weapon ? evidencePicture(weapon, 'slot-photo') : null, weapon?.name),
-      slot('Killer', killer ? portrait(killer, 'sm') : null, killer?.name)),
+      slot(culprit(caseData) === 'killer' ? 'Weapon' : 'Key evidence', weapon ? evidencePicture(weapon, 'slot-photo') : null, weapon?.name),
+      slot(capitalize(culprit(caseData)), killer ? portrait(killer, 'sm') : null, killer?.name)),
     h('ul', { class: 'traits' }, caseData.killerTraits.map((id) => (progress.traits.includes(id)
       ? h('li', {}, traitChip(caseData.traits[id], 'trait'))
       : h('li', {}, h('span', { class: 'trait unknown' }, icon('unknown'), h('span', {}, 'Unknown trait: keep investigating')))))));
@@ -117,7 +155,7 @@ function starRow(stars, max) {
 export function scenesTab(ctx) {
   const state = ctx.getState();
   const unlocked = unlockedSceneIds(ctx.caseData, state.progress);
-  const cards = Object.values(ctx.scenes).map((scene) => {
+  const cards = caseSceneIds(ctx.caseData).map((id) => ctx.scenes[id]).filter(Boolean).map((scene) => {
     const open = unlocked.includes(scene.id);
     const total = state.sceneTotals[scene.id] ?? 0;
     const stars = starsForTotal(total, scene.starThresholds);
@@ -182,13 +220,16 @@ export function suspectsTab(ctx) {
   const cards = progress.suspects.map((id) => {
     const s = caseData.suspects[id];
     const known = knownTraitsOf(caseData, progress, id);
-    return h('button', { type: 'button', class: 'suspect-card paper', onclick: () => suspectDetails(ctx, id) },
-      portrait(s, 'lg'), h('strong', {}, s.name), h('span', { class: 'muted small' }, `${s.job}, ${s.age}`),
+    const card = h('button', { type: 'button', class: 'suspect-card paper', onclick: () => suspectDetails(ctx, id) },
+      portrait(s, 'lg'), h('strong', {}, s.name), h('span', { class: 'muted small' }, [s.job, s.age].filter(Boolean).join(', ')),
       h('span', { class: 'trait-icons' }, known.map((t) => traitIcon(caseData.traits[t]))),
       h('span', { class: 'small card-cta' }, 'View profile'));
+    const question = button(withIcon('talk', 'Question'), () => { ctx.sfx.play('click'); ctx.navigate({ name: 'interrogate', suspectId: id }); },
+      'primary small question-btn', { 'aria-label': `Question ${s.name}` });
+    return h('div', { class: 'suspect-wrap' }, card, progress.solved ? null : question);
   });
   return h('div', { class: 'tab-suspects' },
-    h('p', { class: 'muted' }, 'Each card shows the killer traits that person matches. Tap a card for their full profile.'),
+    h('p', { class: 'muted' }, `Each card shows the ${culprit(caseData)} traits that person matches. Tap a card for their profile, or Question them.`),
     h('div', { class: 'card-grid people' }, victim, ...cards),
     progress.suspects.length === 0 ? h('p', { class: 'muted' }, 'No suspects yet.') : null);
 }

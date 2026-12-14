@@ -12,7 +12,7 @@ test('parseSavedState upgrades a version 1 save instead of throwing it away', ()
   };
   const { state, error } = parseSavedState(JSON.stringify(v1), createInitialState());
   assert.equal(error, null);
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
   assert.equal(state.resources.coins, 300);
   assert.equal(state.resources.xp, 0);
   assert.deepEqual(state.progress.doneTasks, ['c1_scene_market']);
