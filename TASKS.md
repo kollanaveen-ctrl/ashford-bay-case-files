@@ -14,5 +14,5 @@ Branch `feat/sherlock-holmes-ai`. Contracts: `docs/CONTRACTS.md`. Status: [ ] pe
 ## P2 / delivery
 - [~] Playwright QA: smoke-tested 390x844 + 844x390 (home -> scene, adaptive hints, reward tools; no console errors). Full 11-viewport sweep not re-run. AI adversarial tests are in the unit suite.
 - [x] Docs: README, AI_LOGIC, ARCHITECTURE, REFLECTION_TEMPLATE, LOOM_WALKTHROUGH, VIVA_PREPARATION, USER_TESTING_LOG
-- [x] Commit, push branch, Vercel preview with OPENROUTER_API_KEY (Preview only; add it to Production before merging to main)
+- [x] Commit, push branch, Vercel preview; OPENROUTER_API_KEY set for Preview and Production
 - [ ] Full 11-viewport sweep; production promote (merge to main) only with approval
