@@ -16,3 +16,4 @@ Branch `feat/sherlock-holmes-ai`. Contracts: `docs/CONTRACTS.md`. Status: [ ] pe
 - [x] Docs: README, AI_LOGIC, ARCHITECTURE, REFLECTION_TEMPLATE, LOOM_WALKTHROUGH, VIVA_PREPARATION, USER_TESTING_LOG
 - [x] Commit, push branch, Vercel preview; OPENROUTER_API_KEY set for Preview and Production
 - [x] Merged to main (approved by the user 2026-12-14)
+- [x] Case 2 real art (2026-12-14): office scene (hotspots re-measured, 8/8 taps verified in browser), Mira/Dev/June portraits with second expressions, evidence stills for office_photo, departure_log and the ledger. l02_removal.png not used yet (no image slot in dialogue). Cases 3-4 still stand-ins.

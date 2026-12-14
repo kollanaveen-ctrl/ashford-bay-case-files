@@ -10,8 +10,9 @@
 import { TEAM } from './team.js';
 
 const line = (speaker, text, extra = {}) => ({ speaker, text, ...extra });
-const art = (id) => `assets/characters/${id}_standin.svg`;
+const art = (file) => `assets/characters/${file}.jpg`;
 const proof = (id) => `assets/evidence/${id}_standin.svg`;
+const photo = (file) => `assets/evidence/${file}.jpg`;
 const o = (id, name, ...areas) => ({ id, name, areas });
 const STARS = [4000, 9000, 15000, 22000, 30000];
 
@@ -24,7 +25,7 @@ const CHARACTERS = {
 const SUSPECTS = {
   mira: {
     name: 'Mira Castell', job: 'Ferry dispatcher', age: 39, height: '1.70 m', weight: '62 kg', eyes: 'Grey', blood: 'A-',
-    color: '#2f6f8f', side: 'right', traits: ['cabinet_key'], image: art('mira'), imageAlt: art('mira'),
+    color: '#2f6f8f', side: 'right', traits: ['cabinet_key'], image: art('mira'), imageAlt: art('mira_concerned'),
     bio: 'Runs Pier 4 and keeps the ledger cabinet. Sails home to Sable Isle on the last crossing most nights.',
     ageRange: '35-44', occupation: 'Ferry dispatcher',
     background: 'Fifteen years on the ferries. Took over the dispatch desk when the old harbour master retired.',
@@ -36,7 +37,7 @@ const SUSPECTS = {
   },
   dev: {
     name: 'Dev Rao', job: 'Harbour porter', age: 32, height: '1.82 m', weight: '84 kg', eyes: 'Brown', blood: 'O+',
-    color: '#b9893a', side: 'right', traits: ['after_departure', 'cabinet_key'], image: art('dev'), imageAlt: art('dev'),
+    color: '#b9893a', side: 'right', traits: ['after_departure', 'cabinet_key'], image: art('dev'), imageAlt: art('dev_uneasy'),
     bio: 'Carries the freight, loads the last crate and locks the gangway. Holds the spare cabinet key for the freight manifests.',
     ageRange: '30-39', occupation: 'Harbour porter',
     background: 'Grew up on the quay. Took a loan for his sister\'s fishing boat and has been behind on it since spring.',
@@ -48,7 +49,7 @@ const SUSPECTS = {
   },
   june: {
     name: 'June Hallett', job: 'Ticket clerk', age: 57, height: '1.60 m', weight: '58 kg', eyes: 'Blue', blood: 'B+',
-    color: '#4f7a58', side: 'right', traits: ['after_departure'], image: art('june'), imageAlt: art('june'),
+    color: '#4f7a58', side: 'right', traits: ['after_departure'], image: art('june'), imageAlt: art('june_concerned'),
     bio: 'Has sold ferry tickets from the same booth for thirty years. Counts the till twice and trusts nobody else to.',
     ageRange: '55-64', occupation: 'Ticket clerk',
     background: 'Lifelong North Quay resident. Her job is rumoured to be on the line when the ferry licence is renewed.',
@@ -64,38 +65,38 @@ const EVIDENCE = {
   analog_clock: { name: 'Office clock', image: proof('analog_clock'), about: 'Brass plate on the back: "Kept ten minutes fast for crews." The office clock always reads ten minutes ahead of harbour time.' },
   ferry_ticket: { name: 'Ferry ticket', image: proof('ferry_ticket'), about: 'A coral ticket for the "Last sailing, 23:30" that someone left on the counter. The posted timetable says 23:30.' },
   ledger_sleeve: { name: 'Empty ledger sleeve', image: proof('ledger_sleeve'), about: 'Green leather sleeve from the cabinet. Empty. The cabinet was locked and the glass door is undamaged.' },
-  departure_log: { name: 'Signed departure log', image: proof('departure_log'), about: 'Gangway log, signed by Mira: "Posted 23:30. Cast off 23:40, late crate." The Kestrel really sailed at 23:40.' },
-  office_photo: { name: 'Timestamped photograph', image: proof('office_photo'), about: 'Office camera still stamped 23:58 on the fast office clock, so really 23:48. The ledger is still in its sleeve behind the cabinet glass.' },
+  departure_log: { name: 'Signed departure log', image: photo('departure_log'), about: 'Gangway log, signed by Mira: "Posted 23:30. Cast off 23:40, late crate." The Kestrel really sailed at 23:40.' },
+  office_photo: { name: 'Timestamped photograph', image: photo('office_photo'), about: 'Office camera still stamped 23:58 on the fast office clock, so really 23:48. The ledger is still in its sleeve behind the cabinet glass.' },
   office_recording: { name: 'Office recording', image: proof('office_recording'), about: 'Desk recorder on harbour time: 23:45 booth door, 23:52 a key turns in the cabinet lock, 23:58 a voice answers the Kestrel\'s radio call.' },
 };
 
 const FERRY_OFFICE = {
-  id: 'ferry_office', name: 'Ferry Dispatch Office', image: 'assets/scenes/ferry_office_standin.svg', width: 1280, height: 720,
+  id: 'ferry_office', name: 'Ferry Dispatch Office', image: 'assets/scenes/ferry_office_scene.jpg', width: 1280, height: 720,
   energyCost: 20, findCount: 8, starThresholds: STARS,
   objects: [
-    o('analog_clock', 'Analog clock', [430, 84, 112, 112]),
-    o('ferry_ticket', 'Ferry ticket', [140, 482, 72, 46]),
-    o('ledger_sleeve', 'Green ledger sleeve', [500, 548, 230, 116]),
-    o('brass_ticket_punch', 'Brass ticket punch', [790, 500, 92, 76]),
-    o('navy_cap', 'Navy cap', [14, 150, 76, 56]),
-    o('coiled_rope', 'Coiled rope', [1140, 556, 120, 120]),
-    o('orange_thermos', 'Orange thermos', [990, 232, 58, 114]),
-    o('silver_handbell', 'Silver handbell', [250, 362, 60, 72]),
+    o('analog_clock', 'Analog clock', [432, 60, 125, 128]),
+    o('ferry_ticket', 'Ferry ticket', [361, 503, 95, 44]),
+    o('ledger_sleeve', 'Green ledger sleeve', [473, 486, 305, 73]),
+    o('brass_ticket_punch', 'Brass ticket punch', [780, 411, 91, 100]),
+    o('navy_cap', 'Navy cap', [46, 138, 96, 136]),
+    o('coiled_rope', 'Coiled rope', [1125, 547, 147, 105]),
+    o('orange_thermos', 'Orange thermos', [1187, 181, 54, 96]),
+    o('silver_handbell', 'Silver handbell', [275, 331, 44, 71]),
     // distractors: they rotate into the 8 targets
-    o('wall_calendar', 'Tide calendar', [570, 90, 86, 120]),
-    o('timetable_board', 'Timetable board', [690, 86, 170, 110]),
-    o('oil_lantern', 'Oil lantern', [960, 96, 60, 92]),
-    o('key_hooks', 'Key hooks', [430, 250, 130, 80]),
-    o('wall_phone', 'Wall telephone', [590, 236, 66, 104]),
-    o('lifebelt', 'Lifebelt', [690, 230, 120, 120]),
-    o('glass_cabinet', 'Glass-fronted cabinet', [830, 200, 100, 190]),
-    o('radio_set', 'Marine radio', [1080, 262, 110, 84]),
-    o('first_aid_box', 'First-aid box', [1196, 150, 64, 64]),
-    o('desk_lamp', 'Desk lamp', [350, 444, 70, 100]),
-    o('enamel_cup', 'Enamel cup', [260, 486, 52, 56]),
-    o('paper_stack', 'Paper stack', [440, 470, 76, 56]),
-    o('umbrella_stand', 'Umbrella stand', [900, 472, 60, 180]),
-    o('rain_boots', 'Rain boots', [1000, 520, 100, 120]),
+    o('wall_calendar', 'Tide calendar', [574, 96, 93, 111]),
+    o('timetable_board', 'Timetable board', [690, 121, 168, 90]),
+    o('oil_lantern', 'Oil lantern', [1164, 60, 69, 97]),
+    o('key_hooks', 'Key hooks', [426, 207, 117, 94]),
+    o('wall_phone', 'Wall telephone', [563, 233, 71, 111]),
+    o('lifebelt', 'Lifebelt', [674, 217, 165, 158]),
+    o('glass_cabinet', 'Glass-fronted cabinet', [869, 83, 256, 315]),
+    o('radio_set', 'Marine radio', [528, 348, 130, 56]),
+    o('first_aid_box', 'First-aid box', [1162, 314, 99, 84]),
+    o('desk_lamp', 'Desk lamp', [322, 308, 150, 188]),
+    o('enamel_cup', 'Enamel cup', [922, 436, 64, 44]),
+    o('paper_stack', 'Paper stack', [952, 481, 134, 63]),
+    o('umbrella_stand', 'Umbrella stand', [31, 371, 98, 295]),
+    o('rain_boots', 'Rain boots', [144, 498, 101, 141]),
   ],
 };
 export const SCENES_02 = { [FERRY_OFFICE.id]: FERRY_OFFICE };
@@ -401,7 +402,7 @@ export const CASE_02 = {
   reward: { unlock: 'timeline', label: 'Timeline comparison' },
   arrestEvidence: ['departure_log', 'office_photo', 'office_recording', 'ledger_sleeve', 'analog_clock'],
   spoilerTerms: ['coil of rope', 'Port Hale'],
-  victim: { name: 'The Kestrel Ledger', job: 'Ferry charter ledger', image: proof('ledger_victim'), color: '#2f6f4f' },
+  victim: { name: 'The Kestrel Ledger', job: 'Ferry charter ledger', image: photo('ledger_victim'), color: '#2f6f4f' },
   killerId: 'dev',
   weaponId: 'office_recording',
   killerTraits: ['after_departure', 'cabinet_key'],
@@ -411,7 +412,7 @@ export const CASE_02 = {
   },
   chapters: [
     {
-      n: 1, title: 'The Fast Clock', image: 'assets/scenes/ferry_office_standin.svg',
+      n: 1, title: 'The Fast Clock', image: 'assets/scenes/ferry_office_scene.jpg',
       opening: [line('reyes', 'Chapter one, {player}: search the office, hear the three people who were near it, and find out how the cabinet was opened.', { emote: 'go' })],
       ending: [
         line('brooks', 'Good start. A cabinet opened with a key, a desk recorder on harbour time, and a clock that cannot be trusted.', { mood: 'alt', cards: [['evidence', 'office_recording'], ['trait', 'cabinet_key']] }),
@@ -419,7 +420,7 @@ export const CASE_02 = {
       ],
     },
     {
-      n: 2, title: 'Ten Minutes', image: 'assets/scenes/ferry_office_standin.svg',
+      n: 2, title: 'Ten Minutes', image: 'assets/scenes/ferry_office_scene.jpg',
       opening: [
         line('rival', "{player}. Rowan Vale. Everyone in this office read one dial. Do you know which one they were really reading?", { cards: [['evidence', 'analog_clock']] }),
         line('reyes', 'They turn up everywhere, but they ask good questions. Fix that clock, rookie.', { emote: 'think' }),
