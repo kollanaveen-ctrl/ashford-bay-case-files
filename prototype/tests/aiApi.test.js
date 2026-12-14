@@ -223,7 +223,8 @@ test('OpenRouter: free model with fallbacks, strict JSON schema, live result, ke
   const r = await call(rival, rivalBody({ question: 'unique-openrouter-1' }));
   assert.equal(sent.model, 'meta/muse-ember-1.1:free');
   assert.equal(sent.max_tokens, 1000);
-  assert.ok(sent.models.length >= 2 && sent.models.every((m) => m.endsWith(':free') || m === 'openrouter/free'));
+  assert.ok(sent.models.length >= 2 && sent.models.every((m) => m.endsWith(':free')));
+  assert.ok(!sent.models.includes('openrouter/free'));
   assert.equal(sent.response_format.type, 'json_schema');
   assert.equal(sent.provider.require_parameters, true);
   assert.equal(r.body.source, 'live');

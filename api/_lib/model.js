@@ -13,7 +13,8 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // Free models with structured-output support; OpenRouter tries them in order when one is busy or rate-limited.
 // Order from live tests: muse-ember answered within budget; glm-5.3 spent 600 tokens reasoning before its JSON.
 export const DEFAULT_OPENROUTER_MODEL = 'meta/muse-ember-1.1:free';
-export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['z-ai/glm-5.3:free', 'openrouter/free']);
+// No 'openrouter/free' catch-all: it can route to tiny models that run out of tokens before answering.
+export const OPENROUTER_FALLBACK_MODELS = Object.freeze(['nvidia/nemotron-3.5-super-vl:free', 'z-ai/glm-5.3:free']);
 // Free models may reason before answering; give them room so the JSON reply is not cut off.
 export const OPENROUTER_MAX_TOKENS = 1000;
 // Free models are slower and vary with load; measured 3-7 s per call on the preview.
