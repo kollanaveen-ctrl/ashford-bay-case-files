@@ -39,7 +39,7 @@ export const TEAM = {
   // Recurring AI rival (they/them). Not a search partner (hints: null). Lines come from the AI layer (src/ai).
   rival: {
     name: 'Rowan Vale', role: 'Rival investigator', color: '#5b3f8c', side: 'right',
-    image: 'assets/characters/rowan_standin.svg',
+    image: art('rowan'), imageAlt: art('rowan_sceptical'),
     hints: null, unlockTask: null,
     bio: 'An independent investigator who turns up wherever North Quay has a mystery. They never accept a guess as an answer, and they will test yours.',
   },
