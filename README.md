@@ -7,11 +7,8 @@ tests your reasoning along the way. Wrong deductions cost one of your three live
 Built for the Mesa School of Business AI Hackathon (theme: "Build a playable game with AI at its core").
 
 - Live URL: https://ashford-bay-case-files.vercel.app/
-  <!-- TODO(lead): the live URL still serves the OLD build (Ashford Bay branding, no AI) until the branch is promoted. Update this line and add the preview URL once promoted. -->
-- Branch: `feat/sherlock-holmes-ai`
-- Status as of 14 Dec 2026: see "Testing" below for the real numbers. **Live AI has not yet been verified against the real
-  model**; the AI code is tested with mocked model responses only.
-  <!-- TODO(lead): live verification results -->
+- Branch: `main` (production; work happens on `feat/sherlock-holmes-ai` and is merged in)
+- Status as of 15 Dec 2026: see "Testing" below for the real numbers. Live AI was verified on 14 Dec 2026: first on the Vercel preview (8 of 8 calls answered live, 1.4 to 3.8 s each; the validator blocked one reply that claimed guilt too early and the game used the authored fallback), then in production. Production runs on OpenRouter free models (`OPENROUTER_API_KEY`). The unit tests mock the model.
 
 ## Overview
 
@@ -36,8 +33,8 @@ If the AI is unavailable, slow, or says something the game does not accept, the 
   | 3 | The Silent Broadcast | Gull Point Radio | Advanced | Rebuild the appeal recording (waveform) |
   | 4 | The Glasshouse Alibi | North Quay Glasshouse | Advanced | Rebuild the chain of custody |
 
-  Case data for all four is in the code and passes the tests. Case 1 has painted art; cases 2 to 4 use **stand-in
-  art** (`*_standin.svg`) until final art is made. <!-- TODO(lead): refresh this paragraph when the levels 2-4 content workstream finishes -->
+  Case data for all four is in the code and passes the tests. Cases 1 and 2 have painted art (scenes, suspects,
+  evidence stills), and so does Rowan Vale; cases 3 and 4 still use **stand-in art** (`*_standin.svg`).
 - **AI rival (Rowan Vale):** deduction challenges that train six reasoning skills: observation vs inference, timeline,
   access vs action, correlation, contradiction, chain of evidence. 23 authored challenges across the four cases.
 - **Adaptive difficulty:** the game tracks how you play (deduction accuracy, wrong taps, hints, retries, lives left) and
@@ -52,7 +49,8 @@ If the AI is unavailable, slow, or says something the game does not accept, the 
   validation result, fallback reason and raw response. Built for the viva demo.
 - **Honest labels:** every AI answer shows **Live AI** or **Offline**.
 - Search-and-find crime scenes, partner hints, scoring, stars, coins, XP and ranks, saved on the device.
-  <!-- TODO(lead): mobile UI rework (camera, landscape panel, partner redesign) is still in progress; update this bullet when it lands -->
+- Mobile: pinch/pan camera, landscape side panel, Android phones open the search full screen in landscape (iPhone keeps
+  portrait with a rotate tip), 44px minimum touch targets checked on 11 viewports.
 
 ## Tech stack
 
@@ -84,7 +82,8 @@ npm i -g vercel
 vercel dev       # needs one of the environment variables below
 ```
 
-<!-- TODO(lead): confirm `vercel dev` serves both the game and /api in this repo, or replace with "use a Vercel preview deployment". -->
+If `vercel dev` does not serve `/api` on your machine, push a branch and use its Vercel preview deployment instead: that
+is where live AI was verified.
 
 Open `http://127.0.0.1:5173/?ai-debug` (or Settings, "AI developer view") for the RAG demo screen.
 
@@ -120,12 +119,12 @@ npm run coverage   # same, with a coverage report for src/**
 
 Result on 14 Dec 2026 (Node v24.19.0, commit `6967b2d` plus uncommitted working changes):
 
-- `npm test`: **197 tests, 197 passed, 0 failed** (23 test files, 7.7 s).
-- `npm run coverage` (`src/**`): **93.29% lines, 88.18% branches, 90.75% functions**. The AI modules in `src/ai/` are at
-  97 to 100% lines. Files that no test imports (for example the screens `rival.js`, `interrogate.js`, `aiDebug.js`, `scene.js`,
+- `npm test`: **261 tests, 261 passed, 0 failed** (27 test files, about 8 s, 15 Dec 2026).
+- `npm run coverage` (`src/**`): **87.66% lines, 88.30% branches, 88.26% functions** (261 tests, 15 Dec 2026). The AI modules in
+  `src/ai/` are at 97 to 100% lines. Files that no test imports (for example the screens `rival.js`, `interrogate.js`, `aiDebug.js`, `scene.js`,
   and `main.js`) do not appear in that report, so the headline number does not cover them.
-- Server code `api/**` (measured separately): 96.67% lines, 78.31% branches.
-- All model calls in these tests are **mocked**. <!-- TODO(lead): live verification results; refresh numbers before submission -->
+- Server code `api/**` (measured separately on 14 Dec): 96.67% lines, 78.31% branches.
+- All model calls in these tests are **mocked**. The real model was checked by hand: live AI was verified on 14 Dec 2026: first on the Vercel preview (8 of 8 calls answered live, 1.4 to 3.8 s each; the validator blocked one reply that claimed guilt too early and the game used the authored fallback), then in production. Production runs on OpenRouter free models (`OPENROUTER_API_KEY`).
 
 ## AI architecture (summary)
 

@@ -1,8 +1,9 @@
 # Viva preparation: Sherlock Holmes
 
-Format: 4 minutes presenting + 3 minutes Q&A. Everything here is based on the code as of 14 Dec 2026. Say only what you
+Format: 4 minutes presenting + 3 minutes Q&A. Everything here is based on the code as of 15 Dec 2026 (261 tests pass). Say only what you
 have seen working yourself. Replace the bracketed `[ ]` items with your own real results.
-<!-- TODO(lead): live verification results; refresh test numbers and the tester-fix example before the viva -->
+Live AI facts you can quote: 8 of 8 preview calls answered live in 1.4 to 3.8 s on 14 Dec; the validator blocked one early
+guilt claim; production runs on OpenRouter free models. Pick your tester-fix example from `USER_TESTING_LOG.md`.
 
 ## 1. Four-minute script (timings follow the audit's suggested demo)
 

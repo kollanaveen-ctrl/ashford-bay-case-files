@@ -6,9 +6,10 @@ Everything you say must be something you have actually seen working on screen in
 
 ## Before you press record
 
-- [ ] Use the preview or live URL that really has the Sherlock Holmes build (the old URL may still show the previous build until promotion).
+- [ ] Use the live URL https://ashford-bay-case-files.vercel.app/ (it has the Sherlock Holmes build and live AI).
 - [ ] Confirm **Live AI** appears at least once. If it does not, record the **Offline** path and say so plainly.
-      <!-- TODO(lead): live verification results; update the AI shots below with what was actually observed -->
+      (14 Dec check: 8 of 8 calls came back Live AI in 1.4 to 3.8 s; free models can be slow or busy, so retry once before
+      falling back to the Offline path.)
 - [ ] Clear site data so you start fresh; have a second saved checkpoint ready (evidence collected up to Rowan's challenge) to save time.
 - [ ] Close notifications. Have `/?ai-debug`, `ARCHITECTURE.md`, `USER_TESTING_LOG.md` and a terminal in `prototype/` ready in tabs.
 
@@ -23,7 +24,7 @@ Everything you say must be something you have actually seen working on screen in
 | 3:15-4:00 | **Evidence retrieval via `?ai-debug`** | "This is the RAG step: unlocked facts only, scored by tags and keywords, top five sent to the model. Spoiler facts stay hidden until solved." | `/?ai-debug`: run Rowan with 'Chapter 1 done' then 'Everything but the arrest'; show retrieved ids and scores; type a prompt injection and show validation and the response |
 | 4:00-4:40 | **Adaptive difficulty** | "The profile (tier, weak skills) comes from my accuracy, wrong taps, hints, retries and lives. It picks a shortlist of three; the model chooses one." | Adaptive profile row in `?ai-debug`; replay one wrong answer and show the new challenge targets the weak skill |
 | 4:40-5:20 | **Architecture** | "Trigger, input, context, processing, AI, output. Blue is deterministic code, orange is model words." | `ARCHITECTURE.md` diagram and module map |
-| 5:20-5:50 | **Testing and improvements** | "197 tests pass on 14 Dec, AI code is 97 to 100 percent covered, but model calls are mocked; here is what live testing showed." Then one real tester issue and its fix. | Terminal `npm test` and `npm run coverage`; `USER_TESTING_LOG.md` (only real rows) <!-- TODO(lead): refresh numbers before recording --> |
+| 5:20-5:50 | **Testing and improvements** | "261 tests pass, AI code is 97 to 100 percent covered, but model calls are mocked; live testing on the preview gave 8 of 8 live answers and the validator caught one early guilt claim." Then one real tester issue and its fix. | Terminal `npm test` and `npm run coverage`; `USER_TESTING_LOG.md` (only real rows) |
 | 5:50-6:30 | **Live demo** | "Here it is on a phone, from the live URL." Show a failure-recovery too (3 lives lost, retry checkpoint). | Phone or mobile emulation on the live URL; airplane mode once to show the Offline label |
 
 ## Tips

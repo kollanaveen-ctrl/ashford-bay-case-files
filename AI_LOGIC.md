@@ -1,11 +1,15 @@
 # AI Logic: Sherlock Holmes
 
-Status 14 Dec 2026. Every statement below comes from the code in this repository. **Live AI has not yet been verified
-against the real model; only mocked tests exist.** <!-- TODO(lead): live verification results (latency, tokens, sample outputs, % validation failures) -->
+Status 15 Dec 2026. Every statement below comes from the code in this repository. Live AI was verified on 14 Dec 2026: first on the Vercel preview (8 of 8 calls answered live, 1.4 to 3.8 s each; the validator blocked one reply that claimed guilt too early and the game used the authored fallback), then in production. Production runs on OpenRouter free models (`OPENROUTER_API_KEY`).
+Token counts and a validation-failure rate over many calls have not been measured yet.
 
 ## 1. Model and why
 
 **Vercel AI Gateway, `anthropic/claude-haiku-5.5`** (`api/_lib/model.js`; override with `AI_MODEL`). Plain `fetch`, no SDK.
+
+Provider order in `api/_lib/model.js`: AI Gateway key, then Vercel OIDC token, then `ANTHROPIC_API_KEY`, then
+`OPENROUTER_API_KEY`. **Production currently uses OpenRouter** (`meta/muse-ember-1.1:free`, falling back to
+`nvidia/nemotron-3.5-super-vl:free` and `z-ai/glm-5.3:free`), because that is the key that is set.
 
 - **Low latency.** Calls happen while the player waits (client timeout 8 s, server model timeout 7 s), so a small, fast model fits.
 - **Structured output.** We send a JSON schema (`response_format: json_schema`, strict) and get back a small JSON object.
@@ -106,12 +110,13 @@ free-text interrogation, and challenge selection that depends on the player's hi
 
 ## 7. Testing and actual results
 
-`cd prototype && npm test` on 14 Dec 2026: **197 tests, 197 pass, 0 fail**. 55 of them cover the AI layer and API
+`cd prototype && npm test` on 15 Dec 2026: **261 tests, 261 pass, 0 fail**. Tests cover the AI layer and API
 (retrieval, adaptive, validation, prompts, client, content, `/api` handlers with a stubbed `fetch`). Adversarial cases
 tested: prompt injection text, a model that confesses, invented ids, links and HTML, over-long text, timeouts, malformed
 JSON, forged progress ids, oversized bodies, rate limiting (21st request in a minute gets 429).
-Coverage (`src/**`) 93.29% lines / 88.18% branches; AI modules 97 to 100% lines; `api/**` 96.67% lines.
-**Not tested:** the real model, real phones, and prompt quality on live outputs. <!-- TODO(lead): live verification results -->
+Coverage (`src/**`, 261 tests, 15 Dec) 87.66% lines / 88.30% branches; AI modules 97 to 100% lines; `api/**` 96.67% lines (14 Dec).
+**Live check (by hand, 14 Dec):** 8 of 8 preview calls answered live in 1.4 to 3.8 s; the validator blocked one early guilt
+claim and the authored fallback was shown. **Not tested:** real phones beyond emulation, and prompt quality over many live calls.
 
 ## 8. Limitations
 
