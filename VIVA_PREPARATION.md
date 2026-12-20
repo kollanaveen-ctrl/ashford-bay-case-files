@@ -6,7 +6,8 @@ understanding, agentic workflows, limitations and independent technical reasonin
 
 All facts below were checked against the code and the live site on **20 Dec 2026**:
 - `main` = `5fe35d6`, live at **ashford-bay-case-files.vercel.app**
-- `cd prototype && npm test`: **297 tests, 297 pass** (31 of them for the database, added 21 Dec)
+- `cd prototype && npm test`: **319 tests, 319 pass** (31 for the database, 19 for push notifications, added 21 Dec)
+- **Push notifications** (21 Dec): Rowan's AI-written taunts as real Web Push, tested on a real laptop; daily at 6 pm IST
 - **Database** (21 Dec): Upstash Redis on Vercel for cloud saves, the AI's track record and a shared rate limit
 - Live call to `/api/interrogate` (Nora, case 1): **live AI answer in 8.1 s and 12.3 s**, served by the backup free model
   `nvidia/nemotron-3.5-super-vl:free` (the first-choice free model was busy). Usage was **about 370 tokens in, 690 out** per call.
@@ -102,10 +103,12 @@ and they support structured JSON output. The code also supports Claude Haiku 5.5
 direct Anthropic key, switched with one environment variable: Haiku would be faster, but it costs money. I used
 lexical retrieval, not embeddings, because there are only 85 facts: it is free, deterministic, and I can show every score."
 
-**4:50-5:20. The database (Slide 6, The case archive).**
-"The game now has a database, Upstash Redis on Vercel. It keeps three things. Cloud saves, under an anonymous save code, so
+**4:50-5:20. The database and push (Slide 6, The case archive).**
+"The game now has a database, Upstash Redis on Vercel. It keeps four things. Cloud saves, under an anonymous save code, so
 you can continue on another device. The AI's track record: every answer is counted, live or Offline, with its speed, tokens and
-fallback reason, which you can see on the debug screen. And a rate limit shared by every server. A save holds only the detective name you chose and your progress; it never stores emails,
+fallback reason, which you can see on the debug screen. Push subscriptions: Rowan sends you an AI-written taunt every day
+at 6 pm, even when the game is closed, through the same validator and fallback as every other AI line. And a rate limit
+shared by every server. A save holds only the detective name you chose and your progress; it never stores emails,
 typed questions or IP addresses, and if it is down, the game still saves on the device and still answers: the same rule as my
 Offline AI."
 
@@ -128,6 +131,8 @@ Next: move to a faster paid model, check progress on the server, and add embeddi
 6. Tab 3 `?ai-debug` → **Run** → point at retrieved facts + scores, validation, model, latency, **Recorded in database: yes**,
    and the **AI track record** panel at the top (calls, live rate, average time, fallback reasons from the database).
 6b. (10 s) Settings → **Cloud save**: show the save code and "Backed up at ...". Optional: load the code on your phone.
+6c. (30 s, turn it on BEFORE the viva) Settings → **Rowan's taunts** → **Send me a taunt now**; keep talking, and point at
+    the notification when it pops up (up to ~30 s). If it says "authored", that is the fallback: the free model ran out of room.
 7. (Only if time) Turn Wi-Fi off and ask again → **Offline** answer + reason. Turn Wi-Fi back on.
 
 **If the live AI is slow or fails:** "This is exactly why the fallback exists." Show the Offline badge and keep going.
@@ -210,6 +215,24 @@ Next: move to a faster paid model, check progress on the server, and add embeddi
     answer time, tokens and fallback reasons. [Quote the real numbers you see on the day.]
 27. **Could someone overwrite another player's save?** Only with their code; codes cannot be guessed. The server checks the
     save's size (60 KB) and shape, and the game checks a loaded save exactly like a local one before using it.
+
+**Push notifications (new, 21 Dec)**
+
+28. **How do the push notifications work?** Settings → Rowan's taunts asks the browser for permission and subscribes it with
+    my server's public VAPID key; the subscription goes into the database. A Vercel Cron job runs every day at 12:30 UTC
+    (6 pm IST): for each case, the AI writes one taunt, it is validated, and every subscriber following that case gets a push.
+    The push itself carries no text: a small service worker wakes up, asks `/api/push` for the latest taunt and shows it.
+29. **Why no library, and how is it secured?** Web Push only needs a signed token (VAPID, ES256) when the push is empty, and
+    Node's built-in crypto does that, so no payload encryption and no dependency. The server only ever contacts real push
+    services (Google, Mozilla, Microsoft, Apple), so it cannot be used to call other sites; the daily job only accepts Vercel's
+    secret; "taunt me now" is limited to 3 a minute because each one is an AI call; subscriptions are capped at 500.
+30. **How is the AI in the taunts kept safe?** The model sees only the case title and its public teaser, never evidence.
+    The line must be 140 characters or less, with no links, guilt claims, spoiler words, suspect names or emoji. Honest result:
+    the free models wrote about 1 taunt in 3 in my tests; otherwise they ran out of thinking room and an authored taunt was sent.
+    A notification always arrives, and every attempt is counted in the AI track record.
+31. **Why not on iPhone?** Apple only allows web push for sites added to the Home Screen; the game explains that on iPhone.
+32. **Privacy?** Only the browser's push address and the case it follows are stored, for 90 days; turning taunts off, or
+    "Delete all saved data", removes them.
 
 ---
 

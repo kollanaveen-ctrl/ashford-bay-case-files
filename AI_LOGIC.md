@@ -148,3 +148,21 @@ claim and the authored fallback was shown. **Not tested:** real phones beyond em
   (codes hold no personal data and cannot be guessed); progress is still not verified on the server.
 - **Tests:** 31 (`tests/database.test.js`, `tests/cloudSave.test.js`): REST client failures and timeouts, metrics, the shared
   rate limit, the save and stats endpoints, the AI handler recording calls, save codes, the debounced backup client.
+
+## 10. Push notifications: Rowan's taunts (added 21 Dec 2026)
+
+- **What:** Settings → Rowan's taunts subscribes the browser (Web Push). Every day at 12:30 UTC (6 pm IST) a Vercel Cron job
+  (`api/push-cron.js`, `CRON_SECRET`) sends each subscriber an AI-written taunt for the case they follow; "Send me a taunt
+  now" does the same on demand (3 a minute).
+- **AI:** `prototype/src/ai/taunt.js`. The model sees only the case title and public teaser. Output: `{ line }`, at most 140
+  characters, checked by `textProblems` (no links, markup, guilt claims, spoiler terms, undiscovered suspects) plus no emoji.
+  Any failure sends an authored taunt. Taunts get 2,500 tokens and 25 s because free models spent 1,000 tokens reasoning and
+  replied empty; even so the free models wrote about 1 in 3 taunts in testing (the rest authored). Every attempt is
+  counted in `ai:stats:taunt`.
+- **Web Push without a library** (`api/_lib/webpush.js`): empty "tickle" pushes signed with a VAPID ES256 JWT (Node crypto);
+  the service worker (`prototype/sw.js`, no fetch handler, caches nothing) fetches the text from `/api/push` and shows it.
+  Only Google, Mozilla, Microsoft and Apple push hosts are accepted (no SSRF). Keys: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`.
+- **Stored:** `push:sub:<hash>` (endpoint + case, 90 days), `push:last:<hash>` (latest taunt, 6 hours), set `push:subs`
+  (capped at 500). Turning taunts off or deleting all data removes them.
+- **Limits:** iPhone needs the game on the Home Screen; free models are unreliable for the taunt text; delivery depends on the
+  browser's push service. **Tests:** 19 in `tests/push.test.js`. Verified on a real laptop on 21 Dec.
