@@ -10,7 +10,7 @@ import { hitTest } from '../ui/camera.js';
 import { nextHint, boundsOf, areasJoined } from '../ui/hints.js';
 import { buildStage, createCameraView, stageMarker } from '../ui/sceneView.js';
 import { attachSceneInput } from '../ui/sceneInput.js';
-import { exitLandscape } from '../ui/landscape.js';
+import { BLOCK_EVENT, UNBLOCK_EVENT, gameBlocked } from '../ui/orientation.js';
 import { buildHud, updateHud, updateZoomButtons } from '../ui/sceneHud.js';
 import { showHint, later } from '../ui/sceneHints.js';
 import { createRun, applyFind, applyWrongTap, isComplete, isLocked, finalScore, timeBonus, hintBonus } from '../logic/scoring.js';
@@ -247,6 +247,8 @@ function startClock(env) {
   session.run = createRun(env.targets, performance.now());
   session.tick = setInterval(() => { if (!session.pausedAt) updateHud(env.hud, session, performance.now()); }, TICK_MS);
   updateHud(env.hud, session, performance.now());
+  // Loaded behind the rotate screen (device upright): start paused, so not a second is lost before the player turns it.
+  if (gameBlocked()) { pauseGame(env); session.pausedByRotation = Boolean(session.pausedAt); }
 }
 
 export function renderSceneScreen(ctx, route) {
@@ -257,6 +259,18 @@ export function renderSceneScreen(ctx, route) {
   const onError = () => env.wrap.replaceChildren(h('div', { class: 'stage-error' },
     h('p', {}, `The picture for ${scene.name} could not be loaded.`), button('Back to the case file', () => ctx.toCase(), 'primary')));
   const onHidden = () => { if (document.hidden) pauseGame(env); }; // switching apps or tabs pauses the search
+  // Turning the device upright (rotate screen) pauses the clock; turning it back resumes exactly where it was,
+  // unless the player had already paused the search themselves.
+  const onBlocked = () => {
+    if (env.session.pausedAt) return;
+    pauseGame(env);
+    env.session.pausedByRotation = Boolean(env.session.pausedAt);
+  };
+  const onUnblocked = () => {
+    if (!env.session.pausedByRotation) return;
+    env.session.pausedByRotation = false;
+    resumeGame(env);
+  };
 
   Object.assign(env, buildStage(scene, { onLoad, onError, debug: DEBUG_HOTSPOTS }));
   env.root = h('section', { class: 'scene-screen', style: { '--ar': String(scene.width / scene.height), '--ar-ratio': `${scene.width} / ${scene.height}` } });
@@ -272,17 +286,18 @@ export function renderSceneScreen(ctx, route) {
   const detachInput = attachSceneInput(env.wrap, env.camera, { onTap: (tap) => handleTap(env, tap) });
   updateHud(env.hud, session, performance.now());
   document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener(BLOCK_EVENT, onBlocked);
+  window.addEventListener(UNBLOCK_EVENT, onUnblocked);
   return {
     node: env.root,
     dispose: () => {
       document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener(BLOCK_EVENT, onBlocked);
+      window.removeEventListener(UNBLOCK_EVENT, onUnblocked);
       detachInput();
       clearInterval(session.tick);
       env.camera.dispose();
       session.timers.forEach(clearTimeout);
-      // Leave full screen / the Android landscape lock, unless the next screen is a search again (Restart).
-      // navigate() sets the new route right after this cleanup, so check it a moment later.
-      queueMicrotask(() => { if (document.body.dataset.route !== 'scene') exitLandscape(); });
     },
   };
 }

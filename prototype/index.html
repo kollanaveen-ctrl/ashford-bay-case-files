@@ -30,6 +30,49 @@
   <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
   <link rel="preload" href="assets/fonts/Oswald.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+  <style id="rotate-device-css">
+    /* Mandatory landscape. Inline and first, so phones and tablets held upright never see the game, not even while it
+       loads. Keep the media query in step with PORTRAIT_BLOCK_QUERY in src/ui/orientation.js. */
+    #rotate-device { display: none; }
+    @media (orientation: portrait) and (pointer: coarse) {
+      html, body { overflow: hidden !important; }
+      body > :not(#rotate-device) { visibility: hidden !important; }
+      #rotate-device { display: grid; }
+    }
+    #rotate-device {
+      position: fixed; inset: 0; z-index: 2147483647; place-items: center; overflow: hidden;
+      padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      background: radial-gradient(120% 80% at 50% 110%, #0f3a3f 0%, rgba(15, 58, 63, 0) 60%), linear-gradient(180deg, #08131d 0%, #0b1c2a 55%, #0a1720 100%);
+      color: #e9e1cf; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    .rd-rain, .rd-mist { position: absolute; inset: -10%; pointer-events: none; }
+    .rd-rain {
+      background-image: repeating-linear-gradient(103deg, rgba(190, 225, 235, 0) 0 23px, rgba(190, 225, 235, 0.13) 23px 24px, rgba(190, 225, 235, 0) 24px 61px),
+        repeating-linear-gradient(97deg, rgba(190, 225, 235, 0) 0 41px, rgba(190, 225, 235, 0.07) 41px 42px, rgba(190, 225, 235, 0) 42px 97px);
+      animation: rd-rain 0.9s linear infinite;
+    }
+    .rd-mist {
+      background: radial-gradient(40% 22% at 20% 78%, rgba(26, 188, 156, 0.20), transparent 70%), radial-gradient(45% 25% at 82% 88%, rgba(26, 188, 156, 0.16), transparent 70%),
+        radial-gradient(60% 30% at 50% 100%, rgba(18, 140, 116, 0.22), transparent 75%);
+      filter: blur(6px); animation: rd-mist 14s ease-in-out infinite alternate;
+    }
+    .rd-card { position: relative; display: grid; justify-items: center; gap: 14px; max-width: 34rem; }
+    .rd-art { width: min(58vw, 240px); height: auto; overflow: visible; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55)); }
+    .rd-phone { transform-box: view-box; transform-origin: 100px 100px; animation: rd-turn 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+    .rd-arrow { animation: rd-arrow 3.6s ease-in-out infinite; }
+    .rd-title { margin: 8px 0 0; font: 700 clamp(1.5rem, 7vw, 2.2rem)/1.1 "Oswald", "Arial Narrow", sans-serif; letter-spacing: 0.18em; color: #e3b45c; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+    .rd-lead { margin: 0; font: 600 clamp(1.05rem, 4.6vw, 1.3rem)/1.4 "Barlow", "Segoe UI", sans-serif; color: #f1ead9; }
+    .rd-note { margin: 0; font: 400 clamp(0.92rem, 3.8vw, 1.05rem)/1.45 "Barlow", "Segoe UI", sans-serif; color: #a9c4c4; }
+    .rd-rule { width: 64px; height: 2px; background: linear-gradient(90deg, transparent, #c8963e, transparent); }
+    @keyframes rd-turn { 0%, 18% { transform: rotate(0deg); } 48%, 78% { transform: rotate(90deg); } 100% { transform: rotate(0deg); } }
+    @keyframes rd-arrow { 0%, 12% { opacity: 0; stroke-dashoffset: 120; } 40% { opacity: 1; stroke-dashoffset: 0; } 70% { opacity: 1; stroke-dashoffset: 0; } 85%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+    @keyframes rd-rain { from { background-position: 0 0, 0 0; } to { background-position: -14px 61px, -9px 97px; } }
+    @keyframes rd-mist { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .rd-rain, .rd-mist, .rd-arrow { animation: none; }
+      .rd-phone { animation: none; transform: rotate(90deg); }
+    }
+  </style>
   <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="css/app.css">
@@ -38,8 +81,39 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/screens.css">
   <link rel="stylesheet" href="css/mobile.css">
+  <link rel="stylesheet" href="css/landscape.css">
 </head>
 <body data-route="home">
+  <div id="rotate-device" role="alertdialog" aria-modal="true" aria-labelledby="rd-title" aria-describedby="rd-lead rd-note" aria-hidden="true">
+    <div class="rd-rain"></div>
+    <div class="rd-mist"></div>
+    <div class="rd-card">
+      <svg class="rd-art" viewBox="0 0 200 200" width="240" height="240" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="rd-brass" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f3d28b"/><stop offset="0.45" stop-color="#c8963e"/><stop offset="1" stop-color="#7a5418"/>
+          </linearGradient>
+          <linearGradient id="rd-glass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#16424a"/><stop offset="1" stop-color="#0b2129"/>
+          </linearGradient>
+        </defs>
+        <path class="rd-arrow" d="M 132 30 A 74 74 0 0 1 172 84" fill="none" stroke="url(#rd-brass)" stroke-width="5" stroke-linecap="round" stroke-dasharray="120"/>
+        <path class="rd-arrow" d="M 160 80 L 173 92 L 180 75" fill="none" stroke="url(#rd-brass)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="rd-phone">
+          <rect x="66" y="40" width="68" height="120" rx="13" fill="#0b1a24" stroke="url(#rd-brass)" stroke-width="5"/>
+          <rect x="74" y="54" width="52" height="92" rx="5" fill="url(#rd-glass)"/>
+          <path d="M 80 128 Q 92 118 104 126 T 122 122" fill="none" stroke="#1abc9c" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="100" cy="98" r="11" fill="none" stroke="#e3b45c" stroke-opacity="0.8" stroke-width="2.5"/>
+          <line x1="108" y1="106" x2="116" y2="114" stroke="#e3b45c" stroke-opacity="0.8" stroke-width="3" stroke-linecap="round"/>
+          <rect x="90" y="45" width="20" height="3.5" rx="1.75" fill="#c8963e" fill-opacity="0.8"/>
+        </g>
+      </svg>
+      <h1 class="rd-title" id="rd-title">ROTATE YOUR DEVICE</h1>
+      <div class="rd-rule"></div>
+      <p class="rd-lead" id="rd-lead">Turn your device sideways to begin your investigation.</p>
+      <p class="rd-note" id="rd-note">North Quay is designed to be played in landscape mode.</p>
+    </div>
+  </div>
   <div id="boot" role="status" aria-label="Loading Sherlock Holmes">
     <div class="boot-mark">Sherlock Holmes</div>
     <div class="boot-sub">Observe · Deduce · Prove it</div>

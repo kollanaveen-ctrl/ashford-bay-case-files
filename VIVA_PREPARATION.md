@@ -40,7 +40,8 @@ explaining (slides 4-6) to 2 minutes so the demo still gets 2.5 minutes.
 
 **Set-up before you walk in (laptop, charged, Wi-Fi tested):**
 1. Tab 1: the slides, in presenting mode (slide 9 has the button that opens the game).
-2. Tab 2: `https://ashford-bay-case-files.vercel.app/?demo`. Phone-sized window (DevTools device mode, or just narrow the window).
+2. Tab 2: `https://ashford-bay-case-files.vercel.app/?demo`. Landscape only: a normal laptop window is fine. If you use DevTools device mode, pick a phone and press the rotate
+   button so it is LANDSCAPE (portrait shows the "Rotate your device" screen, which is itself worth showing for 5 seconds).
    Play Case 1 up to **Rowan's challenge** before the viva, so you do not spend demo time searching.
 3. Tab 3: `https://ashford-bay-case-files.vercel.app/?ai-debug`, Case 1, mode Suspect, Nora selected.
 4. Tab 4 (backup): a screenshot or two from `docs/playtests/P1-Aarav/` (for example `16-rowan-challenge.png`) in case the internet dies.

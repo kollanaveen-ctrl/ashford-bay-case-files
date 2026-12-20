@@ -1,6 +1,7 @@
 // Story dialogue, visual-novel style: two portraits (the speaker lights up, the other is dimmed), typewriter text,
 // clue cards that pop up beside the line, and emote bursts ("Let's go!").
 // Tap / Enter / Space: first finishes the typing, then goes to the next line.
+import { gameBlocked } from './orientation.js';
 import { h, button, withIcon } from './dom.js';
 import { clueCard } from './cards.js';
 import { icon } from './icons.js';
@@ -96,7 +97,9 @@ export function renderDialogue(ctx, lines, onDone) {
     view.fillAll?.();
     if (ctx.settings().autoAdvance) {
       clearTimeout(view.auto);
-      view.auto = setTimeout(advance, AUTO_ADVANCE_BASE_MS + text.textContent.length * AUTO_ADVANCE_PER_CHAR_MS);
+      // Auto-advance waits while the rotate screen is up, so no line is skipped unseen.
+      const autoAdvance = () => { if (gameBlocked()) view.auto = setTimeout(autoAdvance, AUTO_ADVANCE_BASE_MS); else advance(); };
+      view.auto = setTimeout(autoAdvance, AUTO_ADVANCE_BASE_MS + text.textContent.length * AUTO_ADVANCE_PER_CHAR_MS);
     }
   }
 

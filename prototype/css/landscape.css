@@ -1,0 +1,49 @@
+/* Mandatory landscape: layouts for phones held sideways (short screens). Loaded last; applies only to landscape
+   screens up to 560 px tall, so tablets and desktops keep their layouts. Portrait on phones and tablets never shows
+   the game at all (see #rotate-device in index.html). */
+
+/* The profile's Save button must sit above the avatar pictures it scrolls over. */
+.profile-actions { z-index: 5; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  /* Home: title on the left, actions on the right, so Start is visible without scrolling. */
+  .home-hero { min-height: 100dvh; padding: max(0.6rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)); }
+  .home-card {
+    max-width: min(980px, 100%); width: 100%; column-gap: clamp(1.2rem, 4vw, 3rem); row-gap: 0.3rem; align-items: center;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-areas: "kicker actions" "title actions" "case actions" "status cases" "features cases";
+  }
+  .home-emblem { display: none; }
+  .home-kicker { grid-area: kicker; }
+  .home-title { grid-area: title; margin: 0; }
+  .home-title-main { font-size: clamp(1.9rem, 10vh, 3.2rem); }
+  .home-sub { font-size: clamp(0.75rem, 3vh, 1rem); }
+  .home-case { grid-area: case; margin: 0.1rem auto; }
+  .home-status { grid-area: status; margin: 0.2rem auto; font-size: 0.95rem; line-height: 1.35; }
+  .home-features { grid-area: features; margin: 0 auto; }
+  .home-actions { grid-area: actions; width: 100%; align-self: end; }
+  .home-cases { grid-area: cases; width: 100%; margin: 0.4rem 0 0; align-self: start; }
+
+  /* Profile: the Save button flows after the choices instead of floating over them. */
+  .profile-actions { position: static; margin-top: 0.8rem; }
+
+  /* Case file: a slim banner, so the next step shows above the tab bar without scrolling. */
+  .case-header { min-height: 0; }
+  .case-header-text { padding: 0.45rem 0.9rem; }
+  .case-header h2 { font-size: clamp(1.1rem, 5.5vh, 1.5rem); margin: 0; }
+  .case-kicker, .chapter-line { font-size: 0.8rem; }
+  .case-kicker { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .case-kicker .case-switch { flex: none; min-height: 0; padding: 0.15rem 0.6rem; font-size: 0.8rem; }
+  .tablet { padding-top: 0.4rem; }
+  .case-header .bar { margin-top: 0.25rem; }
+
+  /* A slimmer top bar: smaller avatar, resources and settings button. */
+  .topbar-inner { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+  .topbar-inner .player-chip .portrait, .topbar-inner .player-chip img { width: 34px; height: 34px; }
+  .topbar-inner .icon-btn { width: 38px; height: 38px; min-height: 38px; }
+
+  /* A slimmer tab bar: icon beside its label, 44 px touch targets (still comfortable for thumbs). */
+  :root { --tabbar-h: 50px; }
+  .tab { min-height: 44px; grid-auto-flow: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.2rem 0; font-size: 0.8rem; }
+  .tab-icon { font-size: 1.15rem; }
+}
