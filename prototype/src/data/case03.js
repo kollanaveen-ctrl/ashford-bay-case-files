@@ -10,8 +10,9 @@
 import { TEAM } from './team.js';
 
 const line = (speaker, text, extra = {}) => ({ speaker, text, ...extra });
-const art = (id) => `assets/characters/${id}_standin.svg`;
+const art = (file) => `assets/characters/${file}.jpg`;
 const proof = (id) => `assets/evidence/${id}_standin.svg`;
+const photo = (file) => `assets/evidence/${file}.jpg`;
 const o = (id, name, ...areas) => ({ id, name, areas });
 const STARS = [4000, 9000, 15000, 22000, 30000];
 
@@ -24,7 +25,7 @@ const CHARACTERS = {
 const SUSPECTS = {
   inez: {
     name: 'Inez Varga', job: 'Radio host', age: 36, height: '1.68 m', weight: '60 kg', eyes: 'Dark brown', blood: 'A+',
-    color: '#7a3b6e', side: 'right', traits: ['archive_signout'], image: art('inez'), imageAlt: art('inez'),
+    color: '#7a3b6e', side: 'right', traits: ['archive_signout'], image: art('inez'), imageAlt: art('inez_concerned'),
     bio: 'The warm voice of Coast Radio. Hosts the lifeboat appeal every year and loves a nostalgic clip.',
     ageRange: '35-44', occupation: 'Radio host',
     background: 'Grew up in a lifeboat family on Gull Point. Joined the station as a trainee and never left.',
@@ -36,7 +37,7 @@ const SUSPECTS = {
   },
   arun: {
     name: 'Arun Pillai', job: 'Sound engineer', age: 48, height: '1.78 m', weight: '80 kg', eyes: 'Brown', blood: 'B+',
-    color: '#3d4f91', side: 'right', traits: ['desk_login'], image: art('arun'), imageAlt: art('arun'),
+    color: '#3d4f91', side: 'right', traits: ['desk_login'], image: art('arun'), imageAlt: art('arun_uneasy'),
     bio: 'Built the studio console himself and records a cassette backup of every live show, just in case.',
     ageRange: '45-54', occupation: 'Sound engineer',
     background: 'Twenty years of live radio. Distrusts anything that is only stored as a file.',
@@ -48,7 +49,7 @@ const SUSPECTS = {
   },
   bea: {
     name: 'Bea Calloway', job: 'Producer', age: 41, height: '1.65 m', weight: '59 kg', eyes: 'Green', blood: 'O-',
-    color: '#5f7a3a', side: 'right', traits: ['desk_login', 'archive_signout'], image: art('bea'), imageAlt: art('bea'),
+    color: '#5f7a3a', side: 'right', traits: ['desk_login', 'archive_signout'], image: art('bea'), imageAlt: art('bea_concerned'),
     bio: 'Keeps the show on schedule and counts the cash pledges at the donation desk.',
     ageRange: '40-49', occupation: 'Producer',
     background: 'Moved to North Quay six years ago from a city station. Rose quickly and keeps the station\'s books tidy.',
@@ -61,41 +62,40 @@ const SUSPECTS = {
 };
 
 const EVIDENCE = {
-  recording_reel: { name: 'Archive reel', image: proof('recording_reel'), about: 'Loose reel on the left table. The box is tagged "ARCHIVE: APPEAL 2025". A sign-out sheet is clipped to it.' },
-  violet_cassette: { name: 'Violet cassette', image: proof('violet_cassette'), about: 'Arun\'s backup of the live appeal. The tape has spooled out and tangled into pieces.' },
-  brass_bell: { name: 'Brass bell', image: proof('brass_bell'), about: 'The station bell on the windowsill. Its three-ring chime is the appeal jingle, also stored as pad 3 on the console.' },
+  recording_reel: { name: 'Archive reel', image: photo('recording_reel'), about: 'Loose reel on the left table. The box is tagged "ARCHIVE: APPEAL 2025". A sign-out sheet is clipped to it.' },
+  violet_cassette: { name: 'Violet cassette', image: photo('violet_cassette'), about: 'Arun\'s backup of the live appeal. The tape has spooled out and tangled into pieces.' },
+  brass_bell: { name: 'Brass bell', image: photo('brass_bell'), about: 'The station bell on the windowsill. Its three-ring chime is the appeal jingle, also stored as pad 3 on the console.' },
   original_recording: { name: 'Original recording', image: proof('original_recording'), about: 'Rebuilt from the cassette: the live appeal of 20:30 to 21:05, with the total of 31,400 pounds read out by Inez.' },
   bell_pattern: { name: 'Repeated bell sound', image: proof('bell_pattern'), about: 'The same three-ring bell sounds twice in both the original and the replay. It is the pad 3 jingle, so an identical repeat is expected.' },
-  console_log: { name: 'Console activity log', image: proof('console_log'), about: '21:07:41 slot 2 loaded ARCH_APPEAL_2025 by login DESK-2. 21:07:58 live master unlinked by DESK-2. DESK-2 is a login shared by the engineer and the producer.' },
-  studio_photo: { name: 'Timestamped studio photograph', image: proof('studio_photo'), about: 'Livestream camera still, 21:07:30, synced to the console clock: Inez and Arun on the stage with the choir, Bea at the console.' },
+  console_log: { name: 'Console activity log', image: photo('console_log'), about: '21:07:41 slot 2 loaded ARCH_APPEAL_2025 by login DESK-2. 21:07:58 live master unlinked by DESK-2. DESK-2 is a login shared by the engineer and the producer.' },
+  studio_photo: { name: 'Timestamped studio photograph', image: photo('studio_photo'), about: 'Livestream camera still, 21:07:30, synced to the console clock: Inez and Arun on the stage with the choir, Bea at the console.' },
   witness_statements: { name: 'Witness statements', image: proof('witness_statements'), about: 'Inez, Arun and two choir members: Inez and Arun were on the stage from 21:04 to 21:15. Nobody saw Bea after 21:00.' },
 };
 
 const RADIO_STUDIO = {
-  id: 'radio_studio', name: 'Coast Radio Studio', image: 'assets/scenes/radio_studio_standin.svg', width: 1280, height: 720,
+  id: 'radio_studio', name: 'Coast Radio Studio', image: 'assets/scenes/radio_studio_scene.jpg', width: 1280, height: 720,
   energyCost: 20, findCount: 8, starThresholds: STARS,
   objects: [
-    o('recording_reel', 'Recording reel', [60, 330, 110, 110]),
-    o('cue_card', 'Cue card', [560, 430, 120, 80]),
-    o('headphones', 'Headphones', [1090, 150, 110, 150]),
-    o('microphone', 'Broadcast microphone', [110, 96, 90, 150]),
-    o('brass_bell', 'Brass bell', [640, 312, 58, 60]),
-    o('blue_mug', 'Blue mug', [1060, 560, 70, 80]),
-    o('violet_cassette', 'Violet cassette', [820, 458, 90, 60]),
-    o('white_cable', 'White cable', [150, 540, 130, 110]),
+    o('recording_reel', 'Recording reel', [48, 375, 117, 67]),
+    o('cue_card', 'Cue card', [593, 532, 127, 63]),
+    o('headphones', 'Headphones', [1158, 60, 105, 147]),
+    o('microphone', 'Broadcast microphone', [250, 108, 125, 108]),
+    o('brass_bell', 'Brass bell', [635, 298, 68, 65]),
+    o('blue_mug', 'Blue mug', [1104, 505, 102, 98]),
+    o('violet_cassette', 'Violet cassette', [829, 540, 100, 48]),
+    o('white_cable', 'White cable', [57, 646, 173, 74]),
     // distractors
-    o('on_air_sign', 'On-air sign', [500, 70, 170, 52]),
-    o('pinned_notice', 'Pinned notice', [920, 96, 90, 110]),
-    o('tape_rack', 'Tape rack', [230, 110, 130, 120]),
-    o('desk_lamp', 'Desk lamp', [330, 420, 60, 100]),
-    o('monitor_speaker', 'Monitor speaker', [1190, 330, 80, 120]),
-    o('mixing_faders', 'Mixing faders', [400, 540, 300, 110]),
-    o('running_order', 'Running-order clipboard', [720, 430, 80, 100]),
-    o('pop_filter', 'Pop filter', [220, 320, 56, 100]),
-    o('spiral_notebook', 'Spiral notebook', [900, 540, 100, 70]),
-    o('stopwatch', 'Stopwatch', [720, 560, 64, 64]),
-    o('potted_fern', 'Potted fern', [10, 460, 90, 180]),
-    o('coffee_flask', 'Coffee flask', [1010, 330, 60, 100]),
+    o('pinned_notice', 'Pinned notice', [973, 78, 170, 222]),
+    o('tape_rack', 'Tape rack', [133, 175, 117, 195]),
+    o('desk_lamp', 'Desk lamp', [902, 303, 162, 227]),
+    o('monitor_speaker', 'Monitor speaker', [1155, 258, 123, 197]),
+    o('mixing_faders', 'Mixing faders', [498, 485, 200, 47]),
+    o('running_order', 'Running-order clipboard', [119, 465, 158, 129]),
+    o('pop_filter', 'Pop filter', [343, 223, 104, 100]),
+    o('spiral_notebook', 'Spiral notebook', [278, 525, 138, 83]),
+    o('stopwatch', 'Stopwatch', [429, 523, 65, 73]),
+    o('potted_fern', 'Potted fern', [4, 60, 125, 290]),
+    o('coffee_flask', 'Coffee flask', [1080, 360, 63, 140]),
   ],
 };
 export const SCENES_03 = { [RADIO_STUDIO.id]: RADIO_STUDIO };
@@ -423,7 +423,7 @@ export const CASE_03 = {
   reward: { unlock: 'compare', label: 'Evidence comparison' },
   arrestEvidence: ['console_log', 'studio_photo', 'original_recording', 'recording_reel', 'witness_statements', 'violet_cassette'],
   spoilerTerms: ['cash pledges', 'audit'],
-  victim: { name: 'The Lifeboat Appeal Recording', job: 'Live charity broadcast master', image: proof('recording_victim'), color: '#6b4f9a' },
+  victim: { name: 'The Lifeboat Appeal Recording', job: 'Live charity broadcast master', image: photo('recording_victim'), color: '#6b4f9a' },
   killerId: 'bea',
   weaponId: 'console_log',
   killerTraits: ['desk_login', 'archive_signout'],
@@ -433,7 +433,7 @@ export const CASE_03 = {
   },
   chapters: [
     {
-      n: 1, title: 'Dead Air', image: 'assets/scenes/radio_studio_standin.svg',
+      n: 1, title: 'Dead Air', image: 'assets/scenes/radio_studio_scene.jpg',
       opening: [line('reyes', 'Chapter one, {player}: rebuild the recording, hear the stage, and work out what that bell really tells us.', { emote: 'go' })],
       ending: [
         line('brooks', "Good work. The old appeal came off the archive shelf, and a repeated bell proves nothing by itself.", { mood: 'alt', cards: [['evidence', 'bell_pattern'], ['trait', 'archive_signout']] }),
@@ -441,7 +441,7 @@ export const CASE_03 = {
       ],
     },
     {
-      n: 2, title: 'The Desk Login', image: 'assets/scenes/radio_studio_standin.svg',
+      n: 2, title: 'The Desk Login', image: 'assets/scenes/radio_studio_scene.jpg',
       opening: [
         line('rival', 'A login is a door, {player}, not a face. Who walked through it?', { cards: [['evidence', 'console_log']] }),
         line('reyes', 'Rowan again. Fine. Let us find a face.', { emote: 'think' }),

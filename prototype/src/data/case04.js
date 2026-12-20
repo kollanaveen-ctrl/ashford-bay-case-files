@@ -10,8 +10,9 @@
 import { TEAM } from './team.js';
 
 const line = (speaker, text, extra = {}) => ({ speaker, text, ...extra });
-const art = (id) => `assets/characters/${id}_standin.svg`;
+const art = (file) => `assets/characters/${file}.jpg`;
 const proof = (id) => `assets/evidence/${id}_standin.svg`;
+const photo = (file) => `assets/evidence/${file}.jpg`;
 const o = (id, name, ...areas) => ({ id, name, areas });
 const STARS = [4000, 9000, 15000, 22000, 30000];
 
@@ -24,7 +25,7 @@ const CHARACTERS = {
 const SUSPECTS = {
   ada: {
     name: 'Ada Fenwick', job: 'Botanist', age: 52, height: '1.67 m', weight: '63 kg', eyes: 'Hazel', blood: 'A+',
-    color: '#6b7d3a', side: 'right', traits: ['press_access'], image: art('ada'), imageAlt: art('ada'),
+    color: '#6b7d3a', side: 'right', traits: ['press_access'], image: art('ada'), imageAlt: art('ada_concerned'),
     bio: 'The glasshouse\'s head botanist. Inspects every arriving plant under her brass loupe before it goes on show.',
     ageRange: '50-59', occupation: 'Botanist',
     background: 'Thirty years with orchids. Trained under the glasshouse\'s founder and still writes her notes by hand.',
@@ -36,7 +37,7 @@ const SUSPECTS = {
   },
   leon: {
     name: 'Leon Marsh', job: 'Curator', age: 46, height: '1.80 m', weight: '76 kg', eyes: 'Grey', blood: 'AB+',
-    color: '#a0522d', side: 'right', traits: ['press_access', 'unwitnessed_gap'], image: art('leon'), imageAlt: art('leon'),
+    color: '#a0522d', side: 'right', traits: ['press_access', 'unwitnessed_gap'], image: art('leon'), imageAlt: art('leon_uneasy'),
     bio: 'Runs the Glasshouse Show and the conservatory\'s budget. Meticulous, polite and always a step ahead of the schedule.',
     ageRange: '45-54', occupation: 'Curator',
     background: 'Came from a city museum eight years ago. The conservatory\'s finances are tighter than the public knows.',
@@ -48,7 +49,7 @@ const SUSPECTS = {
   },
   tess: {
     name: 'Tess Brannigan', job: 'Courier', age: 29, height: '1.72 m', weight: '66 kg', eyes: 'Dark brown', blood: 'B-',
-    color: '#d7a31a', side: 'right', traits: ['unwitnessed_gap'], image: art('tess'), imageAlt: art('tess'),
+    color: '#d7a31a', side: 'right', traits: ['unwitnessed_gap'], image: art('tess'), imageAlt: art('tess_concerned'),
     bio: 'Drives the specialist plant van along the coast road. Fast, careful and proud of never losing a delivery.',
     ageRange: '25-34', occupation: 'Courier',
     background: 'Left a haulage firm to drive plants. Her insurance depends on a clean delivery record.',
@@ -61,61 +62,61 @@ const SUSPECTS = {
 };
 
 const EVIDENCE = {
-  handover_book: { name: 'Handover book', image: proof('handover_book'), about: 'Open book. "08:45 Tess B. to Ada F., red seal intact." "09:50 Ada F. to Leon M., petal present, red seal intact, L.M." Nothing is written after 09:50.' },
-  turquoise_seal_press: { name: 'Turquoise seal press', image: proof('turquoise_seal_press'), about: 'The conservatory seal press. Its register lists two key holders, A. Fenwick and L. Marsh, and a last use of 10:40.' },
-  blue_delivery_envelope: { name: 'Blue delivery envelope', image: proof('blue_delivery_envelope'), about: 'The grower\'s handling instructions, with a slot for the intake photograph taken on arrival.' },
-  intake_photo: { name: 'Intake photograph', image: proof('intake_photo'), about: 'Hand-stamped 08:40: white orchid with one violet petal, red wax seal intact, blue-banded pot. This is the genuine Moonveil.' },
-  white_orchid: { name: 'Plinth orchid', image: proof('white_orchid'), about: 'The orchid on the plinth. All white, no violet petal, in the same blue-banded pot, under a turquoise display seal.' },
-  red_wax_seal: { name: 'Red wax seal', image: proof('red_wax_seal'), about: 'The grower\'s red seal, broken and left in a dish. Its imprint is the grower\'s ring.' },
-  inspection_loupe: { name: 'Ada\'s loupe note', image: proof('inspection_loupe'), about: 'Her 09:30 note tucked in the loupe case: "Violet petal present, red seal intact. A.F. Witness: packer."' },
-  instant_photograph: { name: 'Instant photograph', image: proof('instant_photograph'), about: 'Written stamp 10:46 on the border: an all-white orchid in the same pot, turquoise display seal intact. A man is reflected in the side glass.' },
+  handover_book: { name: 'Handover book', image: photo('handover_book'), about: 'Open book. "08:45 Tess B. to Ada F., red seal intact." "09:50 Ada F. to Leon M., petal present, red seal intact, L.M." Nothing is written after 09:50.' },
+  turquoise_seal_press: { name: 'Turquoise seal press', image: photo('turquoise_seal_press'), about: 'The conservatory seal press. Its register lists two key holders, A. Fenwick and L. Marsh, and a last use of 10:40.' },
+  blue_delivery_envelope: { name: 'Blue delivery envelope', image: photo('blue_delivery_envelope'), about: 'The grower\'s handling instructions, with a slot for the intake photograph taken on arrival.' },
+  intake_photo: { name: 'Intake photograph', image: photo('intake_photo'), about: 'Hand-stamped 08:40: white orchid with one violet petal, red wax seal intact, blue-banded pot. This is the genuine Moonveil.' },
+  white_orchid: { name: 'Plinth orchid', image: photo('white_orchid'), about: 'The orchid on the plinth. All white, no violet petal, in the same blue-banded pot, under a turquoise display seal.' },
+  red_wax_seal: { name: 'Red wax seal', image: photo('red_wax_seal'), about: 'The grower\'s red seal, broken and left in a dish. Its imprint is the grower\'s ring.' },
+  inspection_loupe: { name: 'Ada\'s loupe note', image: photo('inspection_loupe'), about: 'Her 09:30 note tucked in the loupe case: "Violet petal present, red seal intact. A.F. Witness: packer."' },
+  instant_photograph: { name: 'Instant photograph', image: photo('instant_photograph'), about: 'Written stamp 10:46 on the border: an all-white orchid in the same pot, turquoise display seal intact. A man is reflected in the side glass.' },
   gate_log: { name: 'Gate sheet', image: proof('gate_log'), about: 'Front gate sign-in. The judges signed in at 10:55. Only staff passed the gate between 09:00 and 10:55.' },
   custody_chain: { name: 'Chain of custody', image: proof('custody_chain'), about: 'Seven records in order from the donor seal (07:50) to the judging photograph (10:46). Two links have no second signature.' },
 };
 
 const CONSERVATORY = {
-  id: 'conservatory', name: 'Glasshouse Conservatory', image: 'assets/scenes/conservatory_standin.svg', width: 1280, height: 720,
+  id: 'conservatory', name: 'Glasshouse Conservatory', image: 'assets/scenes/conservatory_scene.jpg', width: 1280, height: 720,
   energyCost: 20, findCount: 8, starThresholds: STARS,
   objects: [
-    o('white_orchid', 'White orchid', [570, 250, 140, 220]),
-    o('inspection_loupe', 'Brass inspection loupe', [140, 470, 90, 70]),
-    o('jade_watering_can', 'Jade watering can', [980, 520, 150, 120]),
-    o('red_wax_seal', 'Red wax seal', [900, 380, 70, 60]),
-    o('instant_photograph', 'Instant photograph', [250, 600, 90, 80]),
+    o('white_orchid', 'White orchid', [529, 107, 221, 317]),
+    o('inspection_loupe', 'Brass inspection loupe', [155, 398, 100, 63]),
+    o('jade_watering_can', 'Jade watering can', [967, 508, 217, 183]),
+    o('red_wax_seal', 'Red wax seal', [871, 302, 115, 63]),
+    o('instant_photograph', 'Instant photograph', [93, 587, 97, 67]),
     // distractors
-    o('fern_pot', 'Fern pot', [20, 280, 110, 170]),
-    o('hanging_basket', 'Hanging basket', [800, 90, 110, 100]),
-    o('thermometer', 'Wall thermometer', [1180, 150, 44, 120]),
-    o('mist_sprayer', 'Mist sprayer', [345, 500, 50, 100]),
-    o('seed_trays', 'Seed trays', [400, 610, 180, 70]),
-    o('hand_trowel', 'Hand trowel', [770, 560, 100, 60]),
-    o('plant_labels', 'Plant labels', [1060, 400, 64, 90]),
-    o('glass_bell_jar', 'Glass bell jar', [260, 250, 100, 140]),
-    o('pruning_shears', 'Pruning shears', [450, 500, 90, 70]),
-    o('moss_log', 'Mossy log', [740, 440, 120, 90]),
+    o('fern_pot', 'Fern pot', [0, 60, 233, 319]),
+    o('hanging_basket', 'Hanging basket', [950, 60, 129, 63]),
+    o('thermometer', 'Wall thermometer', [1190, 60, 44, 123]),
+    o('mist_sprayer', 'Mist sprayer', [377, 223, 71, 122]),
+    o('seed_trays', 'Seed trays', [988, 233, 161, 87]),
+    o('hand_trowel', 'Hand trowel', [1027, 322, 133, 45]),
+    o('plant_labels', 'Plant labels', [1163, 235, 79, 125]),
+    o('glass_bell_jar', 'Glass bell jar', [238, 167, 113, 183]),
+    o('pruning_shears', 'Pruning shears', [915, 423, 146, 46]),
+    o('moss_log', 'Mossy log', [282, 419, 215, 132]),
   ],
 };
 
 const PACKING_ROOM = {
-  id: 'packing_room', name: 'Packing Room', image: 'assets/scenes/packing_room_standin.svg', width: 1280, height: 720,
+  id: 'packing_room', name: 'Packing Room', image: 'assets/scenes/packing_room_scene.jpg', width: 1280, height: 720,
   energyCost: 20, findCount: 8, starThresholds: STARS,
   objects: [
-    o('turquoise_seal_press', 'Turquoise seal press', [250, 420, 100, 110]),
-    o('handover_book', 'Handover book', [530, 420, 200, 120]),
-    o('orange_fabric_strap', 'Orange fabric strap', [1130, 120, 70, 200]),
-    o('blue_delivery_envelope', 'Blue delivery envelope', [1000, 560, 140, 90]),
-    o('white_cotton_glove', 'White cotton glove', [100, 500, 90, 90]),
+    o('turquoise_seal_press', 'Turquoise seal press', [305, 298, 158, 175]),
+    o('handover_book', 'Handover book', [488, 408, 304, 80]),
+    o('orange_fabric_strap', 'Orange fabric strap', [1118, 63, 58, 215]),
+    o('blue_delivery_envelope', 'Blue delivery envelope', [1067, 568, 173, 58]),
+    o('white_cotton_glove', 'White cotton glove', [75, 568, 119, 68]),
     // distractors
-    o('transport_box', 'Unmarked transport box', [780, 280, 200, 180]),
-    o('tape_roll', 'Tape roll', [400, 300, 60, 60]),
-    o('bubble_wrap', 'Bubble wrap roll', [60, 300, 130, 120]),
-    o('kraft_paper_roll', 'Kraft paper roll', [1040, 360, 100, 150]),
-    o('string_ball', 'Ball of string', [420, 560, 70, 70]),
-    o('label_gun', 'Label gun', [590, 580, 90, 60]),
-    o('platform_scale', 'Platform scale', [760, 560, 150, 100]),
-    o('wall_clock', 'Wall clock', [560, 90, 100, 100]),
-    o('storage_cubbies', 'Storage cubbies', [200, 90, 260, 170]),
-    o('straw_basket', 'Straw basket', [270, 590, 110, 90]),
+    o('transport_box', 'Unmarked transport box', [811, 273, 285, 117]),
+    o('tape_roll', 'Tape roll', [205, 419, 75, 52]),
+    o('bubble_wrap', 'Bubble wrap roll', [54, 346, 148, 125]),
+    o('kraft_paper_roll', 'Kraft paper roll', [1140, 280, 107, 188]),
+    o('string_ball', 'Ball of string', [833, 427, 68, 52]),
+    o('label_gun', 'Label gun', [990, 393, 135, 83]),
+    o('platform_scale', 'Platform scale', [542, 240, 177, 167]),
+    o('wall_clock', 'Wall clock', [575, 75, 138, 138]),
+    o('storage_cubbies', 'Storage cubbies', [175, 80, 310, 215]),
+    o('straw_basket', 'Straw basket', [328, 550, 205, 127]),
   ],
 };
 export const SCENES_04 = { [CONSERVATORY.id]: CONSERVATORY, [PACKING_ROOM.id]: PACKING_ROOM };
@@ -454,7 +455,7 @@ export const CASE_04 = {
   reward: { unlock: 'achievement', label: 'Master Detective: campaign complete' },
   arrestEvidence: ['intake_photo', 'instant_photograph', 'handover_book', 'custody_chain', 'gate_log', 'inspection_loupe', 'white_orchid'],
   spoilerTerms: ['potting shed', 'seedling'],
-  victim: { name: 'The Moonveil Orchid', job: 'Prize show orchid', image: proof('orchid_victim'), color: '#8e6bbf' },
+  victim: { name: 'The Moonveil Orchid', job: 'Prize show orchid', image: photo('orchid_victim'), color: '#8e6bbf' },
   killerId: 'leon',
   weaponId: 'instant_photograph',
   killerTraits: ['press_access', 'unwitnessed_gap'],
@@ -464,7 +465,7 @@ export const CASE_04 = {
   },
   chapters: [
     {
-      n: 1, title: 'The Packing Room', image: 'assets/scenes/packing_room_standin.svg',
+      n: 1, title: 'The Packing Room', image: 'assets/scenes/packing_room_scene.jpg',
       opening: [line('reyes', 'Chapter one, {player}: start where the orchid arrived. Courier, envelope, press, book.', { emote: 'go' })],
       ending: [
         line('brooks', 'Good start. The orchid was genuine at 08:40 and the press has two keyholders.', { mood: 'alt', cards: [['evidence', 'intake_photo'], ['trait', 'press_access']] }),
@@ -472,7 +473,7 @@ export const CASE_04 = {
       ],
     },
     {
-      n: 2, title: 'The Glasshouse', image: 'assets/scenes/conservatory_standin.svg',
+      n: 2, title: 'The Glasshouse', image: 'assets/scenes/conservatory_scene.jpg',
       opening: [
         line('rival', "{player}. An alibi is a promise about time. Let us see which promises hold.", { cards: [['evidence', 'gate_log']] }),
         line('reyes', 'Rowan again. Good. This one needs sharp eyes.', { emote: 'think' }),
