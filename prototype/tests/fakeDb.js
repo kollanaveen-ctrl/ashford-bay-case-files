@@ -18,6 +18,8 @@ export function fakeDb() {
         if (cmd === 'EXPIRE') return 1;
         if (cmd === 'SADD') { const s = set(key); const had = s.has(args[0]); s.add(args[0]); return had ? 0 : 1; }
         if (cmd === 'SREM') return data.get(key)?.delete(args[0]) ? 1 : 0;
+        if (cmd === 'SCARD') return data.get(key)?.size ?? 0;
+        if (cmd === 'SISMEMBER') return data.get(key)?.has(args[0]) ? 1 : 0;
         if (cmd === 'SMEMBERS') return [...(data.get(key) ?? new Set())];
         throw new Error(`fake db: unknown command ${cmd}`);
       });

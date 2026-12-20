@@ -11,7 +11,7 @@ import { createDb } from './_lib/db.js';
 import { sharedRateLimit, recordAiCall } from './_lib/metrics.js';
 import { isPushEndpoint, resolveVapid, sendPush } from './_lib/webpush.js';
 import {
-  SUBS_SET, SUB_TTL_SEC, subId, subKey, lastKey, caseOrFirst, makeTaunt, saveLastCommands, forgetCommands,
+  SUBS_SET, SUB_TTL_SEC, MAX_SUBSCRIPTIONS, subId, subKey, lastKey, caseOrFirst, makeTaunt, saveLastCommands, forgetCommands,
 } from './_lib/pushStore.js';
 import { TAUNT_TITLE } from '../prototype/src/ai/taunt.js';
 
@@ -41,6 +41,9 @@ async function handlePost(ctx, { action, endpoint, caseId }) {
   const id = subId(endpoint);
   if (action === 'subscribe') {
     const caseData = caseOrFirst(caseId);
+    const count = await db.pipeline([['SCARD', SUBS_SET], ['SISMEMBER', SUBS_SET, id]]);
+    if (!count) return null;
+    if (Number(count[0]) >= MAX_SUBSCRIPTIONS && !Number(count[1])) return { status: 503, body: { error: 'subscriptions_full' } };
     const rows = await db.pipeline([
       ['SET', subKey(id), JSON.stringify({ endpoint, caseId: caseData.id }), 'EX', SUB_TTL_SEC],
       ['SADD', SUBS_SET, id],

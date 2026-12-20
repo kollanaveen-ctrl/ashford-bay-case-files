@@ -270,3 +270,26 @@ test('client: enable subscribes with the server key; denied permission is report
   assert.deepEqual(await denied.enable('case01'), { ok: false, reason: 'denied' });
   assert.deepEqual(await createPush({ env: { navigator: {} }, fetchImpl }).enable('case01'), { ok: false, reason: 'no_support' });
 });
+
+test('taunts get more room to think: 2,500 tokens and a 25 s wait; unknown case ids fall back to case 1', async () => {
+  quiet();
+  let sent;
+  const fetchImpl = async (url, init) => { sent = JSON.parse(init.body); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '{"line":"Your move, Officer."}' } }] }) }; };
+  await makeTaunt(case1, { env: { OPENROUTER_API_KEY: 'k' }, fetchImpl });
+  assert.equal(sent.max_tokens, 2500);
+  const { caseOrFirst } = await import('../../api/_lib/pushStore.js');
+  assert.equal(caseOrFirst('constructor'), CASES.case01);
+  assert.equal(caseOrFirst('case03'), CASES.case03);
+});
+
+test('new subscriptions stop at the cap, but an existing subscriber can still re-subscribe', async () => {
+  quiet();
+  const db = fakeDb();
+  const handler = handlerWith(db, pushReply(201));
+  await call(handler, { action: 'subscribe', subscription: { endpoint: ENDPOINT } });
+  const subs = db.data.get('push:subs');
+  for (let i = 0; i < 499; i += 1) subs.add(`filler-${i}`);
+  const fresh = await call(handler, { action: 'subscribe', subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/new' } });
+  assert.equal(fresh.status, 503);
+  assert.equal((await call(handler, { action: 'subscribe', subscription: { endpoint: ENDPOINT } })).status, 200);
+});

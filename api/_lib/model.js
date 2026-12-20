@@ -50,7 +50,8 @@ function gatewayRequest(provider, { system, user, schema, schemaName }) {
   };
 }
 
-function openRouterRequest(provider, { system, user, schema, schemaName }) {
+function openRouterRequest(provider, prompt) {
+  const { system, user, schema, schemaName } = prompt;
   const fallbacks = OPENROUTER_FALLBACK_MODELS.filter((m) => m !== provider.model);
   return {
     url: OPENROUTER_URL,
@@ -58,7 +59,7 @@ function openRouterRequest(provider, { system, user, schema, schemaName }) {
     body: {
       model: provider.model,
       models: [provider.model, ...fallbacks],
-      max_tokens: OPENROUTER_MAX_TOKENS,
+      max_tokens: prompt.maxTokens ?? OPENROUTER_MAX_TOKENS, // a caller may allow more room (taunts think longer)
       temperature: 0.4,
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },

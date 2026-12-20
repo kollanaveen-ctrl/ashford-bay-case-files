@@ -12,7 +12,12 @@ export const SUBS_SET = 'push:subs';
 export const subId = (endpoint) => createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
 export const subKey = (id) => `push:sub:${id}`;
 export const lastKey = (id) => `push:last:${id}`;
-export const caseOrFirst = (caseId) => CASES[caseId] ?? CASES.case01;
+export const caseOrFirst = (caseId) => (typeof caseId === 'string' && Object.hasOwn(CASES, caseId) ? CASES[caseId] : CASES.case01);
+export const MAX_SUBSCRIPTIONS = 500;
+// A taunt is not interactive (it arrives as a notification), so free models get more room to think before answering:
+// with the default 1,000 tokens they sometimes spent everything on reasoning and returned an empty reply.
+export const TAUNT_MAX_TOKENS = 2500;
+export const TAUNT_TIMEOUT_MS = 25000;
 
 /**
  * Rowan's taunt for a case: a validated model line, or an authored one.
@@ -24,8 +29,8 @@ export async function makeTaunt(caseData, { env = {}, headers = {}, fetchImpl = 
     title: TAUNT_TITLE, body: authoredTaunt(caseData, rng), source: 'offline', model: null, latencyMs: 0, usage: null, fallbackReason, ...extra,
   });
   const call = await callModel(
-    { system: TAUNT_SYSTEM, user: tauntUserMessage(caseData), schema: TAUNT_SCHEMA, schemaName: 'rowan_taunt' },
-    { env, headers, fetchImpl },
+    { system: TAUNT_SYSTEM, user: tauntUserMessage(caseData), schema: TAUNT_SCHEMA, schemaName: 'rowan_taunt', maxTokens: TAUNT_MAX_TOKENS },
+    { env, headers, fetchImpl, timeoutMs: TAUNT_TIMEOUT_MS },
   );
   if (!call.ok) return offline(call.reason, { model: call.model ?? null, latencyMs: call.latencyMs ?? 0 });
   const checked = validateTaunt(call.json, caseData);

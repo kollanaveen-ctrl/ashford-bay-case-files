@@ -1,7 +1,7 @@
 // Browser side of Rowan Vale's push taunts: feature check, permission, subscribe/unsubscribe and "taunt me now".
 // Every function resolves to a plain result and never throws, so a browser without push support simply shows why.
 
-export const PUSH_TIMEOUT_MS = 20000; // "taunt me now" waits for an AI line (free models take 8-12 s)
+export const PUSH_TIMEOUT_MS = 35000; // "taunt me now" waits for an AI line (the server allows a taunt up to 25 s)
 
 /** Turns the server's base64url VAPID key into the bytes the browser wants. */
 export function base64UrlToBytes(text) {

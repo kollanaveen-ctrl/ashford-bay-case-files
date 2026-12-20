@@ -8,7 +8,7 @@ import { recordAiCall } from './_lib/metrics.js';
 import { resolveVapid, sendPush } from './_lib/webpush.js';
 import { SUBS_SET, subKey, caseOrFirst, makeTaunt, saveLastCommands, forgetCommands } from './_lib/pushStore.js';
 
-export const MAX_PER_RUN = 200;
+export const MAX_PER_RUN = 500; // matches MAX_SUBSCRIPTIONS in pushStore.js
 
 function authorized(req, secret) {
   if (!secret) return false;
