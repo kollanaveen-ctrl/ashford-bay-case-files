@@ -262,7 +262,7 @@ h3 { letter-spacing: 0.1em; }
 @keyframes think-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .transcript .thinking .dots i { animation: none; opacity: 0.7; } }
 
-/* New emblem: brass lens with the North Quay lighthouse (assets/icon.svg). */
+/* Emblem: the North Quay lighthouse inside a brass keyhole (assets/icon-*.png). */
 .brand-logo { width: 32px; height: 32px; border-radius: 8px; display: block; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .home-emblem { display: block; width: 96px; height: 96px; margin: 0 auto 0.6rem; border-radius: 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 162, 76, 0.35); animation: emblem-in 0.9s var(--ease-out) both; }
 @keyframes emblem-in { from { opacity: 0; transform: translateY(-8px) scale(0.92); } to { opacity: 1; transform: none; } }
