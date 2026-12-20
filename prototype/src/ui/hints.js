@@ -17,6 +17,15 @@ const PHRASES = {
   'bottom-right': 'low down on the right',
 };
 
+const TOUCH_GAP_PX = 12;
+
+/** True when every area overlaps or touches the next one: the parts of ONE thing (e.g. a diagonal bar). */
+export function areasJoined(areas) {
+  const touch = ([ax, ay, aw, ah], [bx, by, bw, bh]) => ax <= bx + bw + TOUCH_GAP_PX && bx <= ax + aw + TOUCH_GAP_PX
+    && ay <= by + bh + TOUCH_GAP_PX && by <= ay + ah + TOUCH_GAP_PX;
+  return areas.length > 1 && areas.slice(1).every((area, i) => touch(areas[i], area));
+}
+
 /** Bounding box [x, y, w, h] of all of an object's areas (picture px). */
 export function boundsOf(obj) {
   const xs = obj.areas.flatMap(([x, , w]) => [x, x + w]);

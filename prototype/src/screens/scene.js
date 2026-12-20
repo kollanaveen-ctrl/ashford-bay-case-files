@@ -7,8 +7,8 @@ import { icon } from '../ui/icons.js';
 import { coachTip } from '../ui/coach.js';
 import { clueCard } from '../ui/cards.js';
 import { hitTest } from '../ui/camera.js';
-import { nextHint } from '../ui/hints.js';
-import { buildStage, createCameraView } from '../ui/sceneView.js';
+import { nextHint, boundsOf, areasJoined } from '../ui/hints.js';
+import { buildStage, createCameraView, stageMarker } from '../ui/sceneView.js';
 import { attachSceneInput } from '../ui/sceneInput.js';
 import { exitLandscape } from '../ui/landscape.js';
 import { buildHud, updateHud, updateZoomButtons } from '../ui/sceneHud.js';
@@ -60,8 +60,16 @@ function showNewClue(env, id) {
   later(env.session, () => card.remove(), CLUE_MS);
 }
 
+/**
+ * Marks a found object. An object drawn as several touching tap areas (a diagonal iron bar is hugged by two boxes so
+ * taps beside it miss) gets ONE green box and tick around all of them. Separate copies of an object in different
+ * places (a life ring on the wall and one on the floor) keep a box each.
+ */
 function markFound(env, id, point, gained, combo) {
-  env.objectEls.get(id).forEach((el) => el.classList.add('found'));
+  const parts = env.objectEls.get(id) ?? [];
+  const obj = env.scene.objects.find((o) => o.id === id);
+  if (obj && areasJoined(obj.areas)) stageMarker(env.stage, boundsOf(obj), 'hotspot found');
+  else parts.forEach((el) => el.classList.add('found'));
   env.hud.items.get(id).classList.add('found');
   env.ctx.sfx.play('find');
   floatText(env, point, combo > 1 ? `+${gained} ×${combo}` : `+${gained}`, 'score-pop');
