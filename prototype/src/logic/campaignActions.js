@@ -14,7 +14,7 @@ const isCount = (n) => Number.isFinite(n) && n >= 0;
 /** SELECT_CASE {caseId}: parks the active slot and loads (or starts) the chosen, unlocked case. */
 export function selectCase(state, env, caseId) {
   if (caseId === state.activeCase || !env.cases[caseId]) return state;
-  if (!isCaseUnlocked(env.order, state.records, caseId)) return state;
+  if (!isCaseUnlocked(env.order, state.records, caseId, { unlockAll: env.unlockAll })) return state;
   const { [caseId]: parked, ...others } = state.caseSlots;
   const slot = parked ?? freshSlot(state.meta.tips);
   return {

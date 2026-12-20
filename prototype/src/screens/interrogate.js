@@ -56,8 +56,14 @@ export function renderInterrogateScreen(ctx, route) {
     log.scrollTop = log.scrollHeight;
   }
 
+  // While the AI answers (often 5-10 s on free models) show that the suspect is thinking, so the wait reads as intended.
+  const thinking = h('div', { class: 'line them thinking', 'aria-label': `${suspect.name} is thinking` },
+    h('strong', {}, suspect.name),
+    h('p', { style: { margin: '2px 0 0' } }, 'is thinking', h('span', { class: 'dots', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}))));
+
   function setBusy(busy) {
     view.busy = busy;
+    if (busy) { log.append(thinking); log.scrollTop = log.scrollHeight; } else thinking.remove();
     [askBtn, evidenceBtn, input, ...presetRow.children, ...picker.children, ...challengeRow.children].forEach((el) => { el.disabled = busy; });
   }
 

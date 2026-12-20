@@ -94,7 +94,7 @@ function nextStepCard(ctx) {
 
 function caseClosedCard(ctx) {
   const next = nextCaseId(ctx.caseOrder ?? [], ctx.caseData.id);
-  const nextOpen = next && ctx.cases?.[next] && isCaseUnlocked(ctx.caseOrder, ctx.getState().records, next);
+  const nextOpen = next && ctx.cases?.[next] && isCaseUnlocked(ctx.caseOrder, ctx.getState().records, next, { unlockAll: ctx.presenter });
   return h('div', { class: 'next-card done paper' }, h('div', { class: 'next-kicker' }, withIcon('trophy', 'Case closed')),
     h('strong', {}, `You solved "${ctx.caseData.title}"!`),
     h('p', { class: 'muted' }, nextOpen ? 'A new case is waiting. Replay scenes here to collect every star.' : 'Replay scenes to collect every star.'),

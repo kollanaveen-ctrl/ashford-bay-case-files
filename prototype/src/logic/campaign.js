@@ -20,12 +20,14 @@ export const skillName = (tag) => SKILL_NAMES[tag] ?? 'Careful reasoning';
 
 /**
  * A case is unlocked when it is the first in the order, or the case before it is solved.
+ * Presenter mode (unlockAll) opens every case in the order.
  * @param {string[]} order @param {object} records @param {string} caseId
+ * @param {{ unlockAll?: boolean }} [options]
  */
-export function isCaseUnlocked(order, records, caseId) {
+export function isCaseUnlocked(order, records, caseId, { unlockAll = false } = {}) {
   const i = order.indexOf(caseId);
   if (i < 0) return false;
-  if (i === 0) return true;
+  if (i === 0 || unlockAll) return true;
   return Boolean(records?.[order[i - 1]]?.solved);
 }
 

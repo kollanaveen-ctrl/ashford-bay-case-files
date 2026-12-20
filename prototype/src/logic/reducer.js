@@ -110,7 +110,7 @@ const CASE_ACTIONS = new Set(['COMPLETE_TASK', 'ANSWER_DEDUCTION', 'ARREST', 'CL
  */
 export function createReducer(casesOrSingleCase, scenes, options = {}) {
   const cases = normalizeCases(casesOrSingleCase);
-  const env = { cases, scenes, order: options.order ?? Object.keys(cases), now: options.now ?? Date.now };
+  const env = { cases, scenes, order: options.order ?? Object.keys(cases), now: options.now ?? Date.now, unlockAll: Boolean(options.unlockAll) };
   return function reducer(state, action) {
     if (!action || typeof action.type !== 'string') return state;
     if (!CASE_ACTIONS.has(action.type)) return globalAction(state, action, env);

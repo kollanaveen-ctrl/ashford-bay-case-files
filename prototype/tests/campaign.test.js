@@ -28,6 +28,22 @@ test('case 1 is always unlocked; later cases unlock when the previous case is so
   assert.equal(nextCaseId(MINI_ORDER, 'caseC'), null);
 });
 
+test('presenter mode (unlockAll) opens every known case but still refuses unknown ids', () => {
+  assert.equal(isCaseUnlocked(MINI_ORDER, {}, 'caseB', { unlockAll: true }), true);
+  assert.equal(isCaseUnlocked(MINI_ORDER, {}, 'nope', { unlockAll: true }), false);
+  assert.equal(isCaseUnlocked(MINI_ORDER, {}, 'caseB', { unlockAll: false }), false);
+});
+
+test('SELECT_CASE in presenter mode jumps straight to a later case without solving the earlier one', () => {
+  // Arrange
+  const presenterReduce = createReducer(MINI_CASES, MINI_SCENES, { order: MINI_ORDER, now: () => 0, unlockAll: true });
+  // Act
+  const inB = presenterReduce(deepFreeze(fresh()), { type: 'SELECT_CASE', caseId: 'caseB' });
+  // Assert
+  assert.equal(inB.activeCase, 'caseB');
+  assert.equal(presenterReduce(fresh(), { type: 'SELECT_CASE', caseId: 'ghost' }).activeCase, 'caseA');
+});
+
 test('SELECT_CASE refuses locked, unknown, missing (null) and already-active cases', () => {
   const s = deepFreeze(fresh());
   ['caseB', 'caseC', 'ghost', 'caseA'].forEach((caseId) => assert.equal(reduce(s, { type: 'SELECT_CASE', caseId }), s, caseId));

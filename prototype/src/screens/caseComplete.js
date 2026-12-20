@@ -44,7 +44,7 @@ function confirmReplay(ctx) {
 function nextButtons(ctx) {
   const state = ctx.getState();
   const next = nextCaseId(ctx.caseOrder, ctx.caseData.id);
-  const nextOpen = next && ctx.cases[next] && isCaseUnlocked(ctx.caseOrder, state.records, next);
+  const nextOpen = next && ctx.cases[next] && isCaseUnlocked(ctx.caseOrder, state.records, next, { unlockAll: ctx.presenter });
   return h('div', { class: 'modal-actions complete-actions' },
     button([h('span', {}, 'Continue'), icon('next')], () => ctx.toCase(), 'primary big'),
     nextOpen ? button(withIcon('next', `Next case: ${ctx.cases[next].title}`), () => ctx.selectCase(next), 'primary') : null,

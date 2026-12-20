@@ -4,7 +4,8 @@ import { icon } from '../ui/icons.js';
 import { isCaseUnlocked, formatDuration } from '../logic/campaign.js';
 import { caseSceneIds } from '../logic/caseLogic.js';
 
-function caseImage(ctx, caseData) {
+/** The picture that stands for a case: its first chapter card, else its first crime scene. */
+export function caseImage(ctx, caseData) {
   const firstScene = ctx.scenes[caseSceneIds(caseData)[0]];
   return caseData.chapters?.[0]?.image || firstScene?.image || '';
 }
@@ -36,7 +37,7 @@ function caseCard(ctx, caseId, index) {
   const caseData = ctx.cases[caseId];
   if (!caseData) return inDevelopmentCard(index + 1);
   const state = ctx.getState();
-  const unlocked = isCaseUnlocked(ctx.caseOrder, state.records, caseId);
+  const unlocked = isCaseUnlocked(ctx.caseOrder, state.records, caseId, { unlockAll: ctx.presenter });
   const record = state.records[caseId];
   const active = state.activeCase === caseId;
   const info = h('div', { class: 'case-card-info' },
@@ -61,7 +62,9 @@ export function renderCaseSelect(ctx) {
     h('div', { class: 'screen-head' },
       h('h2', {}, icon('case'), h('span', {}, 'Case files')),
       button(withIcon('home', 'Home'), () => ctx.navigate({ name: 'home' }), 'ghost small')),
-    h('p', { class: 'muted' }, 'Solve each case to unlock the next. Your progress in every case is kept when you switch.'),
+    ctx.presenter
+      ? h('p', { class: 'presenter-note' }, withIcon('play', 'Presenter mode: every case is open. Open the game without ?demo to play normally.'))
+      : h('p', { class: 'muted' }, 'Solve each case to unlock the next. Your progress in every case is kept when you switch.'),
     h('div', { class: 'card-grid case-grid' }, ctx.caseOrder.map((id, i) => caseCard(ctx, id, i))));
   return { node };
 }

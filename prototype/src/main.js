@@ -29,6 +29,7 @@ import { renderCaseComplete } from './screens/caseComplete.js';
 import { renderRivalScreen } from './screens/rival.js';
 import { renderInterrogateScreen } from './screens/interrogate.js';
 import { renderAiDebug } from './screens/aiDebug.js';
+import { presenterMode, PRESENTER_KEY } from './logic/presenter.js';
 
 const SAVE_KEY = 'ashford-bay-proto-v1';
 const SETTINGS_KEY = 'ashford-bay-settings-v1';
@@ -105,8 +106,20 @@ function showLevelUp(ctx, level) {
   });
 }
 
+/** Presenter mode (?demo): every case unlocked in this tab only. Storage errors just leave it off. */
+function readPresenterMode() {
+  let stored = null;
+  try { stored = window.sessionStorage.getItem(PRESENTER_KEY); } catch { /* storage blocked: treat as not remembered */ }
+  const { on, remember } = presenterMode(window.location.search, stored);
+  try {
+    if (remember) window.sessionStorage.setItem(PRESENTER_KEY, remember); else window.sessionStorage.removeItem(PRESENTER_KEY);
+  } catch { /* storage blocked: presenter mode still applies to this page load */ }
+  return on;
+}
+
 function start() {
-  const store = createStore(createReducer(CASES, ALL_SCENES, { order: CASE_ORDER }), loadSavedState());
+  const presenter = readPresenterMode();
+  const store = createStore(createReducer(CASES, ALL_SCENES, { order: CASE_ORDER, unlockAll: presenter }), loadSavedState());
   const topbarEl = document.getElementById('topbar');
   const screenEl = document.getElementById('screen');
   let settings = loadSettings();
@@ -117,7 +130,7 @@ function start() {
     getState: store.getState,
     dispatch: store.dispatch,
     scenes: ALL_SCENES, team: TEAM, rng: Math.random,
-    cases: CASES, caseOrder: CASE_ORDER,
+    cases: CASES, caseOrder: CASE_ORDER, presenter,
     sfx: createSfx(() => settings),
     settings: () => settings,
     setSettings(next) {
