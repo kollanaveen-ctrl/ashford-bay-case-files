@@ -1,21 +1,25 @@
-// Mandatory landscape. Phones and tablets held upright see only the "Rotate your device" screen (#rotate-device in
-// index.html, shown by CSS before any script runs, so portrait gameplay never flashes at startup). This module keeps
-// the game in step with it: while portrait blocks the game it makes the game inert (no taps or keys), tells the
-// screens to pause (crime-scene clock, dialogue auto-advance) and stops the music; when landscape returns it resumes
-// exactly where the player was. Desktop windows are never blocked: a monitor cannot be rotated.
+// The crime-scene search is played in landscape; every other screen works in any orientation. On a phone or tablet
+// held upright during the search, only the "Rotate your device" screen shows (#rotate-device in index.html, shown by
+// CSS for body[data-route="scene"], so the search never flashes upright). While it is up this module makes the game
+// inert (no taps or keys), tells the search to pause its clock and stops the music; turning the device sideways
+// resumes exactly where the player was. Desktop windows are never blocked: a monitor cannot be rotated.
 // `browser` is { doc, win } so the logic can be tested without a real browser.
 
 /** The same condition as the CSS media query in index.html. Keep the two in step. */
 export const PORTRAIT_BLOCK_QUERY = '(orientation: portrait) and (pointer: coarse)';
+/** The screens that must be played sideways (matches body[data-route] in index.html's CSS). */
+export const LANDSCAPE_ROUTES = Object.freeze(['scene']);
 export const BLOCK_EVENT = 'orientation:blocked';
 export const UNBLOCK_EVENT = 'orientation:unblocked';
 const INERT_IDS = ['topbar', 'screen', 'modals', 'toasts', 'boot'];
 
 const defaultBrowser = () => (typeof document === 'undefined' || typeof window === 'undefined' ? null : { doc: document, win: window });
 
-/** @returns {boolean} true when the game must be hidden behind the rotate screen */
+/** @returns {boolean} true when the current screen must be hidden behind the rotate screen */
 export function isPortraitBlocked(browser = defaultBrowser()) {
-  return Boolean(browser?.win.matchMedia?.(PORTRAIT_BLOCK_QUERY).matches);
+  if (!browser) return false;
+  const route = browser.doc.body?.dataset?.route;
+  return LANDSCAPE_ROUTES.includes(route) && Boolean(browser.win.matchMedia?.(PORTRAIT_BLOCK_QUERY).matches);
 }
 
 /** True while the rotate screen is up (screens check this before an automatic step such as dialogue auto-advance). */
@@ -49,8 +53,16 @@ export async function lockLandscape(browser = defaultBrowser()) {
   }
 }
 
+/** Undoes lockLandscape when the player leaves the search, so menus and story follow the phone again. Never throws. */
+export async function unlockLandscape(browser = defaultBrowser()) {
+  if (!browser) return;
+  const { doc, win } = browser;
+  try { win.screen?.orientation?.unlock?.(); } catch { /* unlock throws where locking is unsupported */ }
+  if (doc.fullscreenElement && canLockLandscape(browser)) await doc.exitFullscreen?.().catch(() => {});
+}
+
 /**
- * Watches the orientation and keeps the game blocked in portrait.
+ * Watches the orientation and the current screen, and blocks the search while the device is upright.
  * @param {{ onBlock?: () => void, onUnblock?: () => void }} hooks e.g. stop and restart the music
  * @returns {{ blocked: () => boolean, check: () => void, dispose: () => void }}
  */
@@ -86,6 +98,9 @@ export function createOrientationGuard(hooks = {}, browser = defaultBrowser()) {
   win.addEventListener('pageshow', check); // back/forward cache restore
   // On Android a tap on the rotate screen asks for the landscape lock (the only way a browser allows it).
   overlay?.addEventListener('pointerup', () => { lockLandscape(browser); });
+  // Entering or leaving the search changes body[data-route]: re-check then.
+  const routeWatch = typeof win.MutationObserver === 'function' && doc.body ? new win.MutationObserver(check) : null;
+  routeWatch?.observe(doc.body, { attributes: true, attributeFilter: ['data-route'] });
   check();
 
   return {
@@ -99,6 +114,7 @@ export function createOrientationGuard(hooks = {}, browser = defaultBrowser()) {
       doc.removeEventListener('fullscreenchange', check);
       doc.removeEventListener('visibilitychange', check);
       win.removeEventListener('pageshow', check);
+      routeWatch?.disconnect();
     },
   };
 }

@@ -31,13 +31,14 @@
   <link rel="preload" href="assets/fonts/Oswald.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/Barlow-400.woff2" as="font" type="font/woff2" crossorigin>
   <style id="rotate-device-css">
-    /* Mandatory landscape. Inline and first, so phones and tablets held upright never see the game, not even while it
-       loads. Keep the media query in step with PORTRAIT_BLOCK_QUERY in src/ui/orientation.js. */
+    /* The crime-scene search is played in landscape. On a phone or tablet held upright, the search (and only the
+       search: body[data-route="scene"]) is hidden behind this screen. Keep the media query in step with
+       PORTRAIT_BLOCK_QUERY in src/ui/orientation.js. */
     #rotate-device { display: none; }
     @media (orientation: portrait) and (pointer: coarse) {
-      html, body { overflow: hidden !important; }
-      body > :not(#rotate-device) { visibility: hidden !important; }
-      #rotate-device { display: grid; }
+      body[data-route="scene"] { overflow: hidden !important; }
+      body[data-route="scene"] > :not(#rotate-device) { visibility: hidden !important; }
+      body[data-route="scene"] #rotate-device { display: grid; }
     }
     #rotate-device {
       position: fixed; inset: 0; z-index: 2147483647; place-items: center; overflow: hidden;
@@ -111,7 +112,7 @@
       <h1 class="rd-title" id="rd-title">ROTATE YOUR DEVICE</h1>
       <div class="rd-rule"></div>
       <p class="rd-lead" id="rd-lead">Turn your device sideways to begin your investigation.</p>
-      <p class="rd-note" id="rd-note">North Quay is designed to be played in landscape mode.</p>
+      <p class="rd-note" id="rd-note">The crime-scene search is played in landscape mode.</p>
     </div>
   </div>
   <div id="boot" role="status" aria-label="Loading Sherlock Holmes">

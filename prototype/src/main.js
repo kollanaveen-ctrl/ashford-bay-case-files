@@ -32,7 +32,7 @@ import { renderAiDebug } from './screens/aiDebug.js';
 import { presenterMode, PRESENTER_KEY } from './logic/presenter.js';
 import { createCloudSave, CODE_KEY } from './cloud/cloudSave.js';
 import { createPush } from './cloud/push.js';
-import { createOrientationGuard, lockLandscape } from './ui/orientation.js';
+import { createOrientationGuard } from './ui/orientation.js';
 
 const SAVE_KEY = 'ashford-bay-proto-v1';
 const SETTINGS_KEY = 'ashford-bay-settings-v1';
@@ -256,18 +256,16 @@ function start() {
     if (level > lastLevel) showLevelUp(ctx, level);
     lastLevel = level;
   });
-  // Mandatory landscape: portrait on a phone or tablet shows only the rotate screen. While it is up the game is inert,
-  // the music stops and screens pause (see BLOCK_EVENT); rotating back resumes exactly where the player was.
+  // The crime-scene search is played sideways: upright on a phone or tablet it shows only the rotate screen. While it
+  // is up the game is inert, the music stops and the search pauses (see BLOCK_EVENT); turning sideways resumes it.
   const orientation = createOrientationGuard({
     onBlock: () => ctx.sfx.music.stop(),
     onUnblock: () => { if (nav.interacted) ctx.sfx.music.sync(); },
   });
-  // Music may only start after the player's first tap or key press (browser autoplay rules). The same first tap asks
-  // Android for full screen + a landscape lock (browsers only allow that from a tap; a no-op elsewhere).
+  // Music may only start after the player's first tap or key press (browser autoplay rules).
   const firstGesture = () => {
     nav.interacted = true;
     if (!orientation.blocked()) ctx.sfx.music.sync();
-    lockLandscape();
   };
   window.addEventListener('pointerdown', firstGesture, { once: true });
   window.addEventListener('keydown', firstGesture, { once: true });

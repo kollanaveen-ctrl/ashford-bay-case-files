@@ -1,14 +1,15 @@
-// Mandatory landscape: the orientation guard blocks the game in portrait on touch devices, makes it inert, pauses it
-// and resumes it on rotation; the Android landscape lock is asked for only where it can work.
+// The crime-scene search is played in landscape: the orientation guard blocks ONLY the search in portrait on touch
+// devices, makes it inert, pauses it and resumes it on rotation; every other screen works upright. The Android
+// landscape lock is asked for only where it can work, and released when the player leaves the search.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PORTRAIT_BLOCK_QUERY, BLOCK_EVENT, UNBLOCK_EVENT, isPortraitBlocked, gameBlocked, canLockLandscape, lockLandscape, createOrientationGuard,
+  PORTRAIT_BLOCK_QUERY, BLOCK_EVENT, UNBLOCK_EVENT, isPortraitBlocked, gameBlocked, canLockLandscape, lockLandscape, unlockLandscape, createOrientationGuard,
 } from '../src/ui/orientation.js';
 
 /** A tiny fake browser: one media query whose result the test flips, elements with inert, events. */
-function fakeBrowser({ portrait = true, coarse = true, android = false, lockable = true, lockRefused = false } = {}) {
+function fakeBrowser({ portrait = true, coarse = true, android = false, lockable = true, lockRefused = false, route = 'scene' } = {}) {
   const state = { portrait, coarse };
   const listeners = new Map();
   const on = (target) => ({
@@ -20,20 +21,25 @@ function fakeBrowser({ portrait = true, coarse = true, android = false, lockable
   const elements = Object.fromEntries(['topbar', 'screen', 'modals', 'toasts', 'boot'].map((id) => [id, { id, inert: false }]));
   const overlay = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, ...on('overlay') };
   const calls = [];
+  const body = { dataset: { route } };
+  let routeObserver = null;
   const doc = {
     ...on('doc'),
+    body,
     fullscreenEnabled: lockable, fullscreenElement: null,
     documentElement: {
       classList: { toggle: (c, v) => (v ? classes.add(c) : classes.delete(c)), contains: (c) => classes.has(c) },
       requestFullscreen: async () => { calls.push('fullscreen'); doc.fullscreenElement = {}; },
     },
     getElementById: (id) => (id === 'rotate-device' ? overlay : elements[id] ?? null),
+    exitFullscreen: async () => { calls.push('exit fullscreen'); doc.fullscreenElement = null; },
   };
   const dispatched = [];
   const win = {
     ...on('win'),
     navigator: { userAgent: android ? 'Mozilla/5.0 (Linux; Android 15)' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)' },
-    screen: { orientation: { ...on('orientation'), lock: lockable ? async () => { calls.push('lock'); if (lockRefused) throw new Error('NotSupportedError'); } : undefined } },
+    screen: { orientation: { ...on('orientation'), lock: lockable ? async () => { calls.push('lock'); if (lockRefused) throw new Error('NotSupportedError'); } : undefined, unlock: () => { calls.push('unlock'); } } },
+    MutationObserver: class { constructor(fn) { routeObserver = fn; } observe() {} disconnect() { routeObserver = null; } },
     matchMedia: (q) => ({
       matches: q === PORTRAIT_BLOCK_QUERY ? state.portrait && state.coarse : q === '(pointer: coarse)' ? state.coarse : false,
       ...on(`media:${q}`),
@@ -42,21 +48,51 @@ function fakeBrowser({ portrait = true, coarse = true, android = false, lockable
     dispatchEvent: (e) => { dispatched.push(e.type); },
   };
   const rotate = (toPortrait) => { state.portrait = toPortrait; fire(`media:${PORTRAIT_BLOCK_QUERY}`, 'change'); };
-  return { browser: { doc, win }, elements, overlay, classes, dispatched, calls, rotate, fire };
+  const goTo = (next) => { body.dataset.route = next; routeObserver?.(); };
+  return { browser: { doc, win }, elements, overlay, classes, dispatched, calls, rotate, fire, goTo };
 }
 
 test('the CSS media query in index.html matches the one the guard uses (they must stay in step)', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes(`@media ${PORTRAIT_BLOCK_QUERY} {`));
+  assert.ok(html.includes('body[data-route="scene"] #rotate-device { display: grid; }'), 'the CSS blocks only the search');
   assert.ok(html.includes('ROTATE YOUR DEVICE'));
   assert.ok(html.includes('Turn your device sideways to begin your investigation.'));
-  assert.ok(html.includes('North Quay is designed to be played in landscape mode.'));
+  assert.ok(html.includes('The crime-scene search is played in landscape mode.'));
   assert.ok(!/<button[^>]*>[^<]*(close|skip|continue)/i.test(html.slice(html.indexOf('id="rotate-device"'), html.indexOf('id="boot"'))), 'no close, skip or continue button');
 });
 
-test('the installed app (PWA) asks for landscape', () => {
+test('the installed app (PWA) may turn freely: only the search needs landscape', () => {
   const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
-  assert.equal(manifest.orientation, 'landscape');
+  assert.equal(manifest.orientation, 'any');
+});
+
+test('menus, story and dialogue work upright: only the search is blocked', () => {
+  ['home', 'tablet', 'talk', 'interrogate', 'deduction', 'settings', 'cutscene', 'partner'].forEach((route) => {
+    assert.equal(isPortraitBlocked(fakeBrowser({ portrait: true, route }).browser), false, route);
+  });
+  assert.equal(isPortraitBlocked(fakeBrowser({ portrait: true, route: 'scene' }).browser), true);
+});
+
+test('entering the search upright shows the rotate screen; leaving it lets the game run upright again', () => {
+  const f = fakeBrowser({ portrait: true, route: 'partner' });
+  const guard = createOrientationGuard({}, f.browser);
+  assert.equal(guard.blocked(), false);
+  f.goTo('scene');
+  assert.equal(guard.blocked(), true);
+  assert.ok(Object.values(f.elements).every((el) => el.inert));
+  f.goTo('tablet');
+  assert.equal(guard.blocked(), false);
+  assert.ok(Object.values(f.elements).every((el) => !el.inert));
+  assert.deepEqual(f.dispatched, [UNBLOCK_EVENT, BLOCK_EVENT, UNBLOCK_EVENT]);
+});
+
+test('leaving the search releases the Android landscape lock and full screen', async () => {
+  const f = fakeBrowser({ android: true, portrait: false });
+  await lockLandscape(f.browser);
+  await unlockLandscape(f.browser);
+  assert.deepEqual(f.calls, ['fullscreen', 'lock', 'unlock', 'exit fullscreen']);
+  await unlockLandscape(null);
 });
 
 test('only touch devices held upright are blocked; desktops and landscape never are', () => {

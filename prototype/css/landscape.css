@@ -5,6 +5,10 @@
 /* The profile's Save button must sit above the avatar pictures it scrolls over. */
 .profile-actions { z-index: 5; }
 
+/* Case file banner: the "All cases" button sits beside the district line, never on top of it (any orientation). */
+.case-kicker { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.case-kicker .case-switch { flex: none; margin-left: auto; }
+
 @media (orientation: landscape) and (max-height: 560px) {
   /* Home: title on the left, actions on the right, so Start is visible without scrolling. */
   .home-hero { min-height: 100dvh; padding: max(0.6rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)); }
@@ -32,7 +36,6 @@
   .case-header-text { padding: 0.45rem 0.9rem; }
   .case-header h2 { font-size: clamp(1.1rem, 5.5vh, 1.5rem); margin: 0; }
   .case-kicker, .chapter-line { font-size: 0.8rem; }
-  .case-kicker { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
   .case-kicker .case-switch { flex: none; min-height: 0; padding: 0.15rem 0.6rem; font-size: 0.8rem; }
   .tablet { padding-top: 0.4rem; }
   .case-header .bar { margin-top: 0.25rem; }
@@ -47,3 +50,8 @@
   .tab { min-height: 44px; grid-auto-flow: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.2rem 0; font-size: 0.8rem; }
   .tab-icon { font-size: 1.15rem; }
 }
+
+/* Full-height screens fill the phone exactly: their height formulas now also subtract the page's bottom padding,
+   so they no longer scroll by a few pixels (any orientation). */
+.has-sticky-actions { min-height: calc(100dvh - var(--topbar-h, 60px) - 2 * var(--screen-pad, 0.75rem)); }
+.profile-screen { min-height: calc(100dvh - 84px); }

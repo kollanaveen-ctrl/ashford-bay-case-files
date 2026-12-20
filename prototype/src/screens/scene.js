@@ -10,7 +10,7 @@ import { hitTest } from '../ui/camera.js';
 import { nextHint, boundsOf, areasJoined } from '../ui/hints.js';
 import { buildStage, createCameraView, stageMarker } from '../ui/sceneView.js';
 import { attachSceneInput } from '../ui/sceneInput.js';
-import { BLOCK_EVENT, UNBLOCK_EVENT, gameBlocked } from '../ui/orientation.js';
+import { BLOCK_EVENT, UNBLOCK_EVENT, gameBlocked, unlockLandscape } from '../ui/orientation.js';
 import { buildHud, updateHud, updateZoomButtons } from '../ui/sceneHud.js';
 import { showHint, later } from '../ui/sceneHints.js';
 import { createRun, applyFind, applyWrongTap, isComplete, isLocked, finalScore, timeBonus, hintBonus } from '../logic/scoring.js';
@@ -298,6 +298,9 @@ export function renderSceneScreen(ctx, route) {
       clearInterval(session.tick);
       env.camera.dispose();
       session.timers.forEach(clearTimeout);
+      // Leave full screen / the Android landscape lock, unless the next screen is a search again (Restart).
+      // navigate() sets the new route right after this cleanup, so check it a moment later.
+      queueMicrotask(() => { if (document.body.dataset.route !== 'scene') unlockLandscape(); });
     },
   };
 }
