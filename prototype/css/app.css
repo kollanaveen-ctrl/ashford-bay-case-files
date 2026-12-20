@@ -77,6 +77,10 @@ input[type="range"] { width: min(240px, 100%); accent-color: var(--teal); min-he
 .segmented button[aria-checked="true"] { background: var(--teal); color: #05241d; }
 .settings-buttons { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .settings-buttons .btn.ghost { color: var(--ink); }
+.save-code { margin: 0.6rem 0 0.2rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.save-code strong { font: 700 1.35rem ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0.08em; color: var(--ink); }
+.cloud-load { display: grid; gap: 0.5rem; grid-template-columns: 1fr auto; margin-top: 0.75rem; }
+@media (max-width: 480px) { .cloud-load { grid-template-columns: 1fr; } }
 
 /* ---------- Case file tablet ---------- */
 .tablet { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 1rem); }

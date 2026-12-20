@@ -4,6 +4,8 @@
 import { HttpError, readJsonBody, sendJson, clientIp } from './http.js';
 import { createRateLimiter, createLruCache, hashText } from './limits.js';
 import { callModel } from './model.js';
+import { createDb } from './db.js';
+import { recordAiCall, sharedRateLimit } from './metrics.js';
 import { envelope, offlineResult } from '../../prototype/src/ai/pipeline.js';
 
 const RATE_LIMIT_PER_MIN = 20;
@@ -24,6 +26,13 @@ function logUsage(route, result, extra = {}) {
 export function createAiHandler(spec, deps = {}) {
   const limiter = deps.limiter ?? createRateLimiter({ limit: RATE_LIMIT_PER_MIN });
   const cache = deps.cache ?? createLruCache();
+  const dbFor = () => (deps.db !== undefined ? deps.db : createDb(deps.env ?? process.env));
+
+  /** The database's shared limit when it answers; this instance's in-memory limit otherwise. */
+  async function checkRate(db, ip) {
+    const shared = await sharedRateLimit(db, spec.route, ip, { limit: RATE_LIMIT_PER_MIN });
+    return shared ?? limiter(ip);
+  }
 
   async function respond(input, prep, req) {
     if (!spec.needsModel(prep)) return offlineResult(prep, spec.skipReason ?? 'authored');
@@ -46,7 +55,8 @@ export function createAiHandler(spec, deps = {}) {
   return async function handler(req, res) {
     try {
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
-      const gate = limiter(clientIp(req));
+      const db = dbFor();
+      const gate = await checkRate(db, clientIp(req));
       if (!gate.ok) {
         sendJson(res, 429, { error: 'rate_limited' }, { 'retry-after': String(gate.retryAfterSec) });
         return;
@@ -57,7 +67,8 @@ export function createAiHandler(spec, deps = {}) {
       if (!prep) throw new HttpError(400, 'invalid_input', ['request does not fit the case']);
       const result = await respond(parsed.value, prep, req);
       logUsage(spec.route, result, { usage: result.usage ?? null, cached: Boolean(result.cached) });
-      sendJson(res, 200, result);
+      const recorded = await recordAiCall(db, spec.route, result);
+      sendJson(res, 200, { ...result, recorded });
     } catch (error) {
       if (error instanceof HttpError) {
         sendJson(res, error.status, { error: error.code, details: error.details }, error.status === 405 ? { allow: 'POST' } : {});

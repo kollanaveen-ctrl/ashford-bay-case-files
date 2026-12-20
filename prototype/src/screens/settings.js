@@ -3,6 +3,7 @@ import { h, button, showToast, withIcon } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { SETTING_CHOICES, updateSetting } from '../logic/settings.js';
+import { normalizeSaveCode } from '../cloud/saveCode.js';
 
 const SECTIONS = [
   ['Story text', [
@@ -73,6 +74,55 @@ function restartCase(ctx) {
     () => { ctx.dispatch({ type: 'RESTART_CASE' }); showToast('The case starts again from the beginning.'); ctx.toCase(); });
 }
 
+const CLOUD_STATUS = {
+  idle: () => 'Backs up a few seconds after you play.',
+  saving: () => 'Backing up to the database...',
+  saved: (s) => `Backed up${s.savedAt ? ` at ${new Date(s.savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}.`,
+  offline: () => 'The database is not reachable right now, so progress is saved on this device only.',
+};
+const LOAD_ERRORS = {
+  bad_code: 'That is not a save code. It looks like ABCD-EFGH-JKMN.',
+  not_found: 'No save was found for that code (saves are kept for 90 days).',
+  unavailable: 'The database is not reachable right now. Try again in a moment.',
+};
+
+function loadByCode(ctx, input) {
+  const code = normalizeSaveCode(input.value);
+  if (!code) { showToast(LOAD_ERRORS.bad_code); return; }
+  openModal({
+    title: 'Load this save?',
+    body: [h('p', {}, `Progress on this device will be replaced by the save for ${code}.`)],
+    actions: [{ label: 'Cancel', variant: 'ghost' }, {
+      label: 'Load save', variant: 'primary',
+      onClick: async () => {
+        const result = await ctx.cloud.load(code);
+        if (!result.ok) { showToast(LOAD_ERRORS[result.reason] ?? LOAD_ERRORS.unavailable); return; }
+        const error = ctx.restoreSave(result.save, code);
+        if (error) showToast(`That save could not be used: ${error}`);
+      },
+    }],
+  });
+}
+
+/** Cloud save: the anonymous save code, its backup status, and loading a code on another device. */
+function cloudSection(ctx) {
+  const code = ctx.cloud.code();
+  const statusEl = h('p', { class: 'muted small', role: 'status' }, CLOUD_STATUS[ctx.cloud.status().state](ctx.cloud.status()));
+  const unsubscribe = ctx.cloud.onStatus((s) => { statusEl.textContent = CLOUD_STATUS[s.state](s); });
+  const input = h('input', { type: 'text', class: 'text-input', placeholder: 'ABCD-EFGH-JKMN', maxlength: '20', autocomplete: 'off', 'aria-label': 'Save code to load' });
+  const copy = () => navigator.clipboard?.writeText(code).then(() => showToast('Save code copied.'), () => showToast(`Your save code is ${code}`))
+    ?? showToast(`Your save code is ${code}`);
+  const node = h('section', { class: 'settings-group paper cloud-save' }, h('h3', {}, 'Cloud save'),
+    h('p', { class: 'small' }, 'Your progress is backed up to the game\'s database under an anonymous save code. No name, email or location is stored.'),
+    h('p', { class: 'save-code' }, h('span', { class: 'muted small' }, 'Your save code '), h('strong', {}, code)),
+    statusEl,
+    h('div', { class: 'settings-buttons' },
+      button(withIcon('check', 'Back up now'), () => ctx.cloud.push(ctx.getState()), 'ghost'),
+      button('Copy code', copy, 'ghost')),
+    h('div', { class: 'cloud-load' }, input, button('Load a save code', () => loadByCode(ctx, input), 'primary')));
+  return { node, dispose: unsubscribe };
+}
+
 function dataSection(ctx) {
   return h('section', { class: 'settings-group paper' }, h('h3', {}, 'Your detective and data'),
     h('div', { class: 'settings-buttons' },
@@ -80,7 +130,7 @@ function dataSection(ctx) {
       button(withIcon('help', 'Replay tutorial'), () => { ctx.dispatch({ type: 'RESET_TIPS' }); showToast('The tutorial tips will show again on each screen.'); }, 'ghost'),
       button(withIcon('sound', 'Test sound'), () => ctx.sfx.play('levelup'), 'ghost'),
       button(withIcon('restart', 'Restart current case'), () => restartCase(ctx), 'ghost'),
-      button(withIcon('close', 'Delete all saved data'), () => confirm('Delete everything?', 'This removes your detective, progress and settings from this browser.', 'Delete',
+      button(withIcon('close', 'Delete all saved data'), () => confirm('Delete everything?', 'This removes your detective, progress and settings from this browser, and your cloud save.', 'Delete',
         () => ctx.wipeData()), 'danger')),
     h('p', { class: 'settings-dev small' },
       h('button', { type: 'button', class: 'link-btn', onclick: () => ctx.navigate({ name: 'aidebug' }) }, 'AI developer view'),
@@ -90,10 +140,12 @@ function dataSection(ctx) {
 export function renderSettings(ctx) {
   const groups = SECTIONS.map(([title, rows]) => h('section', { class: 'settings-group paper' },
     h('h3', {}, title), ...rows.map((row) => settingRow(ctx, row))));
+  const cloud = ctx.cloud ? cloudSection(ctx) : null;
   return {
     node: h('section', { class: 'settings-screen' },
       h('div', { class: 'screen-head' }, h('h2', {}, icon('settings'), h('span', {}, 'Settings')), button(withIcon('check', 'Done'), () => ctx.back(), 'primary')),
       h('p', { class: 'muted' }, 'Changes are saved straight away on this device.'),
-      ...groups, dataSection(ctx)),
+      ...groups, cloud?.node ?? null, dataSection(ctx)),
+    dispose: cloud?.dispose,
   };
 }

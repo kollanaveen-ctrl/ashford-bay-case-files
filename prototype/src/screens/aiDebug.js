@@ -7,6 +7,7 @@ import { CASES } from '../data/cases.js';
 import { askRival, askSuspect } from '../ai/client.js';
 import { retrieveFacts } from '../ai/retrieval.js';
 import { skillProfile } from '../ai/adaptive.js';
+import { fetchAiStats, describeRecord } from '../cloud/aiStats.js';
 
 const MAX_QUESTION = 160;
 const PRE_STYLE = { whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '0.8em', maxHeight: '40vh', overflow: 'auto' };
@@ -45,6 +46,18 @@ export function renderAiDebug(ctx) {
   const targetHolder = h('div', {});
   const question = h('input', { type: 'text', class: 'text-input', maxlength: String(MAX_QUESTION), placeholder: 'Question (try a prompt injection)', style: { minHeight: '44px' } });
   const out = h('div', { class: 'paper', style: { padding: '12px' }, 'aria-live': 'polite' });
+  const record = h('div', { class: 'panel paper ai-record', style: { display: 'grid', gap: '4px' } });
+
+  /** The AI's track record from the database: every live and offline answer is counted there. */
+  async function drawRecord() {
+    record.replaceChildren(h('h4', {}, 'AI track record (from the database)'), h('p', { class: 'muted small' }, 'Loading...'));
+    const stats = await fetchAiStats();
+    if (view.disposed) return;
+    const lines = stats
+      ? [...describeRecord(stats.overall), `Cloud saves written: ${stats.savesWritten}`]
+      : ['The database is not reachable from here (for example when running locally), so no record is shown.'];
+    record.replaceChildren(h('h4', {}, 'AI track record (from the database)'), ...lines.map((line) => h('p', { class: 'small' }, line)));
+  }
 
   function drawTarget() {
     const caseData = cases[valueOf(caseSel)];
@@ -72,12 +85,13 @@ export function renderAiDebug(ctx) {
     if (view.disposed) return;
     const local = retrieveFacts(caseData, progress, { query: q, speaker: mode === 'rival' ? 'rival' : target, limit: 8 });
     showResult(caseData, progress, stats, result, local);
+    drawRecord();
   }
 
   function showResult(caseData, progress, stats, result, local) {
     const safe = result ?? { source: 'offline', validation: { ok: false, errors: ['request does not fit the case'] } };
     const profile = skillProfile(stats, progress);
-    const { debug, retrieved, challenge, ...shown } = safe;
+    const { debug, retrieved, challenge, recorded, ...shown } = safe;
     out.replaceChildren(
       row('Active case', `${caseData.id} (${caseData.title})`),
       row('Progress used', `${progress.doneTasks.length} tasks, ${progress.evidence.length} evidence, solved=${Boolean(progress.solved)}`),
@@ -87,6 +101,7 @@ export function renderAiDebug(ctx) {
       row('Latency', `${safe.latencyMs ?? 0} ms`),
       row('Validation', safe.validation?.ok ? 'pass' : `fail: ${(safe.validation?.errors ?? []).join('; ')}`),
       row('Fallback reason', safe.fallbackReason ?? 'none'),
+      row('Recorded in database', safe.recorded ? 'yes' : 'no'),
       h('h4', {}, 'Retrieved facts (sent to the model)'),
       h('ol', { class: 'small' }, (retrieved ?? []).map((r) => h('li', {}, `${r.id}  score ${r.score}`))),
       h('h4', {}, 'Local retrieval for your question (scores and observations)'),
@@ -103,6 +118,7 @@ export function renderAiDebug(ctx) {
       button(withIcon('back', 'Back'), () => ctx.back(), 'ghost small')),
     h('div', { class: 'panel paper', style: { display: 'grid', gap: '8px' } },
       caseSel, modeSel, targetHolder, progSel, question, button(withIcon('play', 'Run'), () => run(), 'primary')),
-    out);
+    record, out);
+  drawRecord();
   return { node, dispose: () => { view.disposed = true; } };
 }

@@ -30,6 +30,7 @@ import { renderRivalScreen } from './screens/rival.js';
 import { renderInterrogateScreen } from './screens/interrogate.js';
 import { renderAiDebug } from './screens/aiDebug.js';
 import { presenterMode, PRESENTER_KEY } from './logic/presenter.js';
+import { createCloudSave, CODE_KEY } from './cloud/cloudSave.js';
 
 const SAVE_KEY = 'ashford-bay-proto-v1';
 const SETTINGS_KEY = 'ashford-bay-settings-v1';
@@ -125,12 +126,25 @@ function start() {
   let settings = loadSettings();
   applySettings(settings);
   const nav = { route: { name: 'home' }, previous: null, dispose: null, lastPartner: 'reyes', interacted: false };
+  const cloud = createCloudSave({ readKey: (key) => readStorage(key).value, writeKey: writeStorage });
 
   const ctx = {
     getState: store.getState,
     dispatch: store.dispatch,
     scenes: ALL_SCENES, team: TEAM, rng: Math.random,
-    cases: CASES, caseOrder: CASE_ORDER, presenter,
+    cases: CASES, caseOrder: CASE_ORDER, presenter, cloud,
+    /**
+     * Replaces this device's progress with a save loaded from the cloud, after checking it like a local save.
+     * @returns {string|null} an error message, or null when the save was applied (the page then reloads)
+     */
+    restoreSave(save, code) {
+      const { state, error } = parseSavedState(JSON.stringify(save), null, CASES);
+      if (error || !state) return error ?? 'That save could not be read.';
+      if (!writeStorage(SAVE_KEY, JSON.stringify(state))) return 'Progress could not be saved on this device.';
+      cloud.adopt(code);
+      window.location.reload();
+      return null;
+    },
     sfx: createSfx(() => settings),
     settings: () => settings,
     setSettings(next) {
@@ -167,8 +181,9 @@ function start() {
       const target = nav.previous && SAFE_BACK_ROUTES.has(nav.previous.name) ? nav.previous : null;
       if (target) navigate(target); else if (store.getState().profile.name) ctx.toCase(); else navigate({ name: 'home' });
     },
-    wipeData() {
-      [SAVE_KEY, `${SAVE_KEY}-backup`, SETTINGS_KEY].forEach((key) => {
+    async wipeData() {
+      await cloud.remove(); // best-effort: the cloud copy goes too when the database is reachable
+      [SAVE_KEY, `${SAVE_KEY}-backup`, SETTINGS_KEY, CODE_KEY].forEach((key) => {
         try { window.localStorage.removeItem(key); } catch { /* storage blocked: nothing saved to delete */ }
       });
       window.location.reload();
@@ -225,7 +240,9 @@ function start() {
       nav.saveWarned = true;
       showToast('Progress could not be saved.');
     }
+    if (state.profile.name) cloud.schedule(state); // back up once there is a detective to save
   });
+  window.addEventListener('pagehide', () => { cloud.flush(); });
   store.subscribe(drawTopBar);
   store.subscribe((state) => {
     const level = levelForXp(state.resources.xp);
