@@ -21,23 +21,24 @@ Only say what you have seen yourself. If something fails on the day, say so and 
 
 ## 0. How to show it (what is on screen)
 
-The **live game is the presentation**; the 8 slides (https://claude.ai/artifact/1Ti156Nsw5gKMQatBGUBjs) open it
-and explain it. Slide 8 (the last) has a button, **Open the case files →**, that opens the live game with `?demo`.
+The **live game is the presentation**; the 9 slides (https://claude.ai/artifact/1Ti156Nsw5gKMQatBGUBjs) open it
+and explain it. Slide 9 (the last) has a button, **Open the case files →**, that opens the live game with `?demo`.
 
 | Time | On screen | Why |
 |---|---|---|
 | 0:00-1:00 | Slide 1 cover · Slide 2 *Four cases, one harbour town* · Slide 3 *Two characters with an AI voice* | The game, and where the AI lives |
-| 1:00-1:10 | Jump to Slide 8 *Your turn, Detective* → click **Open the case files** | Into the live game |
+| 1:00-1:10 | Jump to Slide 9 *Your turn, Detective* → click **Open the case files** | Into the live game |
 | 1:10-3:40 | **Live game**, then `?ai-debug` | Criterion 1: the AI working |
 | 3:40-5:20 | Slide 4 *How one question travels* · Slide 5 *The investigator's toolkit* · Slide 6 *The case archive* (database) | Criterion 2: logic, tools, data |
 | 5:20-6:00 | Slide 7 *Open leads* (limits, how it was built, next) | Honest reasoning |
+| (if asked) | Slide 8 *Case closed: the game checklist*: all 13 required and optional game items, each mapped to the game | Shows it counts as a game |
 | Q&A | Back to Slide 4 (architecture) | Point at it while answering |
 
 If you prefer to show the game last, follow the slide order 1-7 and do the walkthrough at the end instead; then keep the
 explaining (slides 4-6) to 2 minutes so the demo still gets 2.5 minutes.
 
 **Set-up before you walk in (laptop, charged, Wi-Fi tested):**
-1. Tab 1: the slides, in presenting mode (slide 8 has the button that opens the game).
+1. Tab 1: the slides, in presenting mode (slide 9 has the button that opens the game).
 2. Tab 2: `https://ashford-bay-case-files.vercel.app/?demo`. Phone-sized window (DevTools device mode, or just narrow the window).
    Play Case 1 up to **Rowan's challenge** before the viva, so you do not spend demo time searching.
 3. Tab 3: `https://ashford-bay-case-files.vercel.app/?ai-debug`, Case 1, mode Suspect, Nora selected.
@@ -52,7 +53,7 @@ explaining (slides 4-6) to 2 minutes so the demo still gets 2.5 minutes.
 
 ## 1. Six-minute script
 
-**0:00-1:00. The game and its AI characters (Slides 1-3, then Slide 8 → Open the case files).**
+**0:00-1:00. The game and its AI characters (Slides 1-3, then Slide 9 → Open the case files).**
 "My game is Sherlock Holmes: a mobile detective game in a fictional harbour town, North Quay. Four cases, three lives.
 Before I added AI, every line of dialogue was scripted, and there was no opponent: nothing reacted to how *you* think.
 So I added AI in three places: a rival detective, Rowan Vale, who challenges your reasoning; suspects you can question in

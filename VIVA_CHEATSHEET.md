@@ -2,9 +2,9 @@
 
 **One line:** The game decides the truth; the AI only acts.
 
-**Timing (6 min):** 1:00 game + AI characters (slides 1-3) · 2:30 live demo (slide 8 button) · 1:10 architecture + models · 0:30 database (slide 6) · 0:40 limits + next
+**Timing (6 min):** 1:00 game + AI characters (slides 1-3) · 2:30 live demo (slide 9 button) · 1:10 architecture + models · 0:30 database (slide 6) · 0:40 limits + next
 
-**Tabs:** 1 slides (8 slides, last one opens the game) · 2 `/?demo` (Case 1 at Rowan's challenge) · 3 `/?ai-debug` · 4 backup screenshots
+**Tabs:** 1 slides (9 slides, last one opens the game; slide 8 = the 13-item game checklist) · 2 `/?demo` (Case 1 at Rowan's challenge) · 3 `/?ai-debug` · 4 backup screenshots
 
 ## Flow (point at Slide 4)
 Player action → **server checks** (4 KB, 20 req/min, ids) → **adaptive profile** (rules) → **shortlist of 3** →
