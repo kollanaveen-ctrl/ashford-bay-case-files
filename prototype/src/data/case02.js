@@ -62,12 +62,12 @@ const SUSPECTS = {
 };
 
 const EVIDENCE = {
-  analog_clock: { name: 'Office clock', image: proof('analog_clock'), about: 'Brass plate on the back: "Kept ten minutes fast for crews." The office clock always reads ten minutes ahead of harbour time.' },
-  ferry_ticket: { name: 'Ferry ticket', image: proof('ferry_ticket'), about: 'A coral ticket for the "Last sailing, 23:30" that someone left on the counter. The posted timetable says 23:30.' },
-  ledger_sleeve: { name: 'Empty ledger sleeve', image: proof('ledger_sleeve'), about: 'Green leather sleeve from the cabinet. Empty. The cabinet was locked and the glass door is undamaged.' },
+  analog_clock: { name: 'Office clock', image: photo('analog_clock'), about: 'Brass plate on the back: "Kept ten minutes fast for crews." The office clock always reads ten minutes ahead of harbour time.' },
+  ferry_ticket: { name: 'Ferry ticket', image: photo('ferry_ticket'), about: 'A coral ticket for the "Last sailing, 23:30" that someone left on the counter. The posted timetable says 23:30.' },
+  ledger_sleeve: { name: 'Empty ledger sleeve', image: photo('ledger_sleeve'), about: 'Green leather sleeve from the cabinet. Empty. The cabinet was locked and the glass door is undamaged.' },
   departure_log: { name: 'Signed departure log', image: photo('departure_log'), about: 'Gangway log, signed by Mira: "Posted 23:30. Cast off 23:40, late crate." The Kestrel really sailed at 23:40.' },
   office_photo: { name: 'Timestamped photograph', image: photo('office_photo'), about: 'Office camera still stamped 23:58 on the fast office clock, so really 23:48. The ledger is still in its sleeve behind the cabinet glass.' },
-  office_recording: { name: 'Office recording', image: proof('office_recording'), about: 'Desk recorder on harbour time: 23:45 booth door, 23:52 a key turns in the cabinet lock, 23:58 a voice answers the Kestrel\'s radio call.' },
+  office_recording: { name: 'Office recording', image: photo('office_recording'), about: 'Desk recorder on harbour time: 23:45 booth door, 23:52 a key turns in the cabinet lock, 23:58 a voice answers the Kestrel\'s radio call.' },
 };
 
 const FERRY_OFFICE = {

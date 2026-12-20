@@ -96,6 +96,7 @@ export function renderHome(ctx) {
         h('div', { class: 'home-shade' }),
         h('div', { class: 'home-fog', 'aria-hidden': 'true' }),
         h('div', { class: 'home-card' },
+          h('img', { class: 'home-emblem', src: 'assets/icon.svg', alt: '', width: 96, height: 96 }),
           h('div', { class: 'home-kicker' }, 'A hidden-object detective game'),
           h('h1', { class: 'home-title' }, h('span', { class: 'home-title-main' }, 'Sherlock Holmes'), h('span', { class: 'home-sub' }, 'The North Quay Cases')),
           h('div', { class: 'home-case' }, h('span', {}, `Case #${ctx.caseData.number}`), h('strong', {}, ctx.caseData.title)),

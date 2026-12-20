@@ -55,7 +55,7 @@ export function renderTopBar(ctx) {
     : null;
   return h('div', { class: 'topbar-inner' },
     h('button', { type: 'button', class: 'brand', title: 'Home', 'aria-label': 'Sherlock Holmes: home', onclick: () => ctx.navigate({ name: 'home' }) },
-      h('span', { class: 'brand-mark' }, icon('search')), h('span', { class: 'brand-name' }, 'Sherlock Holmes')),
+      h('img', { class: 'brand-mark brand-logo', src: 'assets/icon.svg', alt: '', width: 32, height: 32 }), h('span', { class: 'brand-name' }, 'Sherlock Holmes')),
     playerChip(ctx),
     livesBadge(state, route),
     h('div', { class: 'resources' },

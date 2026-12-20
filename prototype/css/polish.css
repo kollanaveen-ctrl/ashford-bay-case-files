@@ -261,3 +261,21 @@ h3 { letter-spacing: 0.1em; }
 .transcript .thinking .dots i:nth-child(3) { animation-delay: 0.4s; }
 @keyframes think-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .transcript .thinking .dots i { animation: none; opacity: 0.7; } }
+
+/* New emblem: brass lens with the North Quay lighthouse (assets/icon.svg). */
+.brand-logo { width: 32px; height: 32px; border-radius: 8px; display: block; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.home-emblem { display: block; width: 96px; height: 96px; margin: 0 auto 0.6rem; border-radius: 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(212, 162, 76, 0.35); animation: emblem-in 0.9s var(--ease-out) both; }
+@keyframes emblem-in { from { opacity: 0; transform: translateY(-8px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) { .home-emblem { width: 72px; height: 72px; border-radius: 16px; margin-bottom: 0.4rem; } }
+@media (prefers-reduced-motion: reduce) { .home-emblem { animation: none; } }
+
+/* Empty tabs (no evidence / no suspects yet). */
+.empty-state { display: grid; justify-items: center; gap: 0.35rem; text-align: center; padding: 1.6rem 1rem; border: 1px dashed rgba(212, 162, 76, 0.45); border-radius: var(--radius-md); background: rgba(10, 24, 40, 0.55); color: var(--text-on-desk); }
+.empty-state .empty-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(212, 162, 76, 0.12); color: var(--brass); }
+.empty-state .empty-icon .ico { width: 26px; height: 26px; }
+.empty-state strong { font: 600 1.05rem var(--font-display, inherit); letter-spacing: 0.04em; }
+.empty-state p { margin: 0; max-width: 42ch; color: var(--muted); font-size: 0.92rem; }
+/* Shorter screens (projectors at 1280x720, small phones): keep the whole title card in view. */
+@media (max-height: 820px) { .home-emblem { width: 60px; height: 60px; border-radius: 14px; margin-bottom: 0.3rem; } }
+@media (max-height: 700px) { .home-emblem { display: none; } }
+.home-row .btn { padding-inline: 0.6rem; }

@@ -41,6 +41,12 @@ export function startScene(ctx, sceneId, taskId = null) {
 }
 
 /** Out of energy: a coffee break is always free, so the player is never stuck. */
+
+/** A friendly empty tab: icon, title and what to do next. */
+function emptyState(iconName, title, text) {
+  return h('div', { class: 'empty-state panel' }, h('span', { class: 'empty-icon' }, icon(iconName)), h('strong', {}, title), h('p', {}, text));
+}
+
 function offerBreak(ctx, then) {
   openModal({
     title: 'Out of energy',
@@ -184,7 +190,7 @@ function evidenceStatus(ctx, id) {
 
 export function evidenceTab(ctx) {
   const { progress } = ctx.getState();
-  if (progress.evidence.length === 0) return h('p', { class: 'muted panel' }, 'No evidence yet. Search the crime scene to find some.');
+  if (progress.evidence.length === 0) return emptyState('evidence', 'No evidence yet', 'Search the crime scene: every story clue you find is filed here to examine, combine and send to the lab.');
   const grid = h('div', { class: 'card-grid' }, progress.evidence.map((id) => {
     const e = ctx.caseData.evidence[id];
     return h('article', { class: 'evidence-card paper' }, evidencePicture(e, 'ev-photo big'),
@@ -233,7 +239,7 @@ export function suspectsTab(ctx) {
   return h('div', { class: 'tab-suspects' },
     h('p', { class: 'muted' }, `Each card shows the ${culprit(caseData)} traits that person matches. Tap a card for their profile, or Question them.`),
     h('div', { class: 'card-grid people' }, victim, ...cards),
-    progress.suspects.length === 0 ? h('p', { class: 'muted' }, 'No suspects yet.') : null);
+    progress.suspects.length === 0 ? emptyState('talk', 'No suspects yet', 'Follow the case: people of interest appear here as you talk to witnesses and the evidence points to them.') : null);
 }
 
 export function teamTab(ctx) {

@@ -69,7 +69,7 @@ const EVIDENCE = {
   bell_pattern: { name: 'Repeated bell sound', image: proof('bell_pattern'), about: 'The same three-ring bell sounds twice in both the original and the replay. It is the pad 3 jingle, so an identical repeat is expected.' },
   console_log: { name: 'Console activity log', image: photo('console_log'), about: '21:07:41 slot 2 loaded ARCH_APPEAL_2025 by login DESK-2. 21:07:58 live master unlinked by DESK-2. DESK-2 is a login shared by the engineer and the producer.' },
   studio_photo: { name: 'Timestamped studio photograph', image: photo('studio_photo'), about: 'Livestream camera still, 21:07:30, synced to the console clock: Inez and Arun on the stage with the choir, Bea at the console.' },
-  witness_statements: { name: 'Witness statements', image: proof('witness_statements'), about: 'Inez, Arun and two choir members: Inez and Arun were on the stage from 21:04 to 21:15. Nobody saw Bea after 21:00.' },
+  witness_statements: { name: 'Witness statements', image: photo('witness_statements'), about: 'Inez, Arun and two choir members: Inez and Arun were on the stage from 21:04 to 21:15. Nobody saw Bea after 21:00.' },
 };
 
 const RADIO_STUDIO = {
