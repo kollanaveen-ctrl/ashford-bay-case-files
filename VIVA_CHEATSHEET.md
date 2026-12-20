@@ -19,7 +19,7 @@ Player action → **server checks** (4 KB, 20 req/min, ids) → **adaptive profi
 ## Numbers
 | | |
 |---|---|
-| Tests | **294 pass** (28 database) |
+| Tests | **297 pass** (31 database) |
 | Facts (RAG) | **85** over 4 cases; top 5 sent |
 | Retrieval score | 3 × tag + 1 × keyword (+1.5 evidence in focus, +0.5 task) |
 | Live latency (20 Dec) | **8-12 s** (free models) |
@@ -37,7 +37,7 @@ Upstash Redis on Vercel, REST over plain fetch, 1.5 s timeout.
 - **Cloud saves:** anonymous 12-char code (~59 bits), 90 days, Settings → Cloud save
 - **AI track record:** every answer counted (live/offline, speed, tokens, fallback reason) → `?ai-debug`
 - **Shared rate limit:** 20/min per player across all servers, IP stored only as a hash
-- **Never stored:** names, emails, typed questions, IPs · **Down?** saves on device, AI still answers
+- **Stored:** detective name + progress under the code · **Never:** emails, accounts, typed questions, IPs · **Down?** saves on device, AI still answers
 
 ## Guardrails
 engine owns truth · shortlist only · `<untrusted_player_text>` · strict JSON · validator (ids, length, links,

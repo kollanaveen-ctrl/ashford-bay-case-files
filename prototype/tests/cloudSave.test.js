@@ -127,3 +127,13 @@ test('describeRecord gives plain-language lines', () => {
     '10 calls, 90% answered live (9 live, 1 offline)', 'Average live answer: 8.4 s', 'Tokens: 3700 in, 900 out', 'Fallback reasons: timeout 1',
   ]);
 });
+
+test('cancel drops a waiting backup, so a delete or restore is never undone by old progress', async () => {
+  let count = 0;
+  const { cloud, runTimers } = harness(async () => { count += 1; return { status: 200, ok: true, json: async () => ({ ok: true }) }; });
+  cloud.schedule({ version: 9, old: true });
+  cloud.cancel();
+  await runTimers();
+  assert.equal(cloud.flush(), null);
+  assert.equal(count, 0);
+});

@@ -142,9 +142,9 @@ claim and the authored fallback was shown. **Not tested:** real phones beyond em
   view (`?ai-debug`) shows it, and each debug answer says whether it was recorded.
 - Settings → **Cloud save** shows the save code, the backup status and a box to load a code on another device. A loaded save is
   checked exactly like a local one (`parseSavedState`) before use. "Delete all saved data" deletes the cloud copy too.
-- **Never stored:** names, emails, typed questions, IP addresses (only a hash, inside a key that expires in 70 s).
+- **Stored in a save:** the detective name the player chose and their progress. **Never stored:** emails, accounts, typed questions, IP addresses (only a hash, inside a key that expires in 70 s). Backups go at most every 8 s; writes are limited to 10 a minute.
 - **Why Redis, not SQL:** the data is small key-value records and atomic counters; it is serverless, free and needs no library.
 - **Limits:** the AI record counts answers but does not grade their quality; anyone holding a save code can load that save
   (codes hold no personal data and cannot be guessed); progress is still not verified on the server.
-- **Tests:** 28 (`tests/database.test.js`, `tests/cloudSave.test.js`): REST client failures and timeouts, metrics, the shared
+- **Tests:** 31 (`tests/database.test.js`, `tests/cloudSave.test.js`): REST client failures and timeouts, metrics, the shared
   rate limit, the save and stats endpoints, the AI handler recording calls, save codes, the debounced backup client.

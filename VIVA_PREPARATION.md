@@ -6,7 +6,7 @@ understanding, agentic workflows, limitations and independent technical reasonin
 
 All facts below were checked against the code and the live site on **20 Dec 2026**:
 - `main` = `5fe35d6`, live at **ashford-bay-case-files.vercel.app**
-- `cd prototype && npm test`: **294 tests, 294 pass** (28 of them for the database, added 21 Dec)
+- `cd prototype && npm test`: **297 tests, 297 pass** (31 of them for the database, added 21 Dec)
 - **Database** (21 Dec): Upstash Redis on Vercel for cloud saves, the AI's track record and a shared rate limit
 - Live call to `/api/interrogate` (Nora, case 1): **live AI answer in 8.1 s and 12.3 s**, served by the backup free model
   `nvidia/nemotron-3.5-super-vl:free` (the first-choice free model was busy). Usage was **about 370 tokens in, 690 out** per call.
@@ -101,14 +101,14 @@ lexical retrieval, not embeddings, because there are only 85 facts: it is free, 
 **4:50-5:20. The database (Slide 6, The case archive).**
 "The game now has a database, Upstash Redis on Vercel. It keeps three things. Cloud saves, under an anonymous save code, so
 you can continue on another device. The AI's track record: every answer is counted, live or Offline, with its speed, tokens and
-fallback reason, which you can see on the debug screen. And a rate limit shared by every server. It never stores names, emails,
+fallback reason, which you can see on the debug screen. And a rate limit shared by every server. A save holds only the detective name you chose and your progress; it never stores emails,
 typed questions or IP addresses, and if it is down, the game still saves on the device and still answers: the same rule as my
 Offline AI."
 
 **5:20-6:00. Limitations, how I built it, next (Slide 7, Open leads).**
 "Honest limits: free models take 8 to 12 seconds and depend on load. The server trusts the progress the browser sends,
 so a cheater can only spoil their own game. The AI record counts answers but does not grade them. Keyword retrieval misses synonyms.
-I built this with an agentic workflow: Claude Code planned, wrote tests first, and reviewed the code; 294 tests pass.
+I built this with an agentic workflow: Claude Code planned, wrote tests first, and reviewed the code; 297 tests pass.
 A tester found that typed questions were invisible, white text on a cream box, and I fixed that (commit 8987e73).
 Next: move to a faster paid model, check progress on the server, and add embeddings if the cases grow. Thank you."
 
@@ -171,7 +171,7 @@ Next: move to a faster paid model, check progress on the server, and add embeddi
     not let an AI change the truth. The **build** was agentic: Claude Code with planner, test-first and code-review agents,
     working in steps with tests as the check; image models for the art (ChatGPT images, ElevenLabs for Rowan's portrait).
     My job was the design, deciding, checking and testing.
-14. **How did you test the AI?** 294 automated tests with a mocked model: retrieval rules, validation, prompt injection, a
+14. **How did you test the AI?** 297 automated tests with a mocked model: retrieval rules, validation, prompt injection, a
     model that confesses, forged ids, oversized bodies, rate limits (21st request in a minute → 429). Plus live checks by hand.
     Not tested: answer quality over hundreds of live calls.
 15. **Security?** Keys only in server environment variables, never in the browser. 4 KB body cap, 20 requests/minute per
@@ -195,10 +195,11 @@ Next: move to a faster paid model, check progress on the server, and add embeddi
     than SQL. Upstash is serverless and free on Vercel, and I call its REST API with plain fetch, so no new library.
 23. **What exactly is stored?** `save:<code>` (the save, expires after 90 days), `ai:stats:rival` and `ai:stats:interrogate`
     (counters: calls, live, offline, latency total, tokens, fallback reasons), and `rl:<route>:<hashed IP>:<minute>` (expires after
-    70 s). Never names, emails, typed questions or IP addresses.
+    70 s). A save holds the detective name the player chose and their progress; never emails, accounts, typed questions or IP addresses.
 24. **Is the save code secure?** 12 characters from a 31-letter alphabet without look-alikes: about 59 bits of randomness, generated
-    with `crypto.getRandomValues` and rejection sampling, and the save endpoint is rate-limited (30 a minute). Anyone who has the code
-    can load that save, like a game save code; it holds no personal data. "Delete all saved data" deletes the cloud copy too.
+    with `crypto.getRandomValues` and rejection sampling, and the save endpoint is rate-limited (30 reads, 10 writes a minute). Anyone who has the code
+    can load that save, like a game save code; it holds only the detective name and progress, no email or account. "Delete all
+    saved data" deletes the cloud copy too.
 25. **What if the database is down?** Every call has a 1.5 s timeout and never throws. Saves stay on the device and the status
     says so; AI answers still work, and the rate limit falls back to the in-memory one. The same design rule as the Offline AI.
 26. **What has the database told you about your AI?** Open `?ai-debug`: the track record shows calls, live rate, average live

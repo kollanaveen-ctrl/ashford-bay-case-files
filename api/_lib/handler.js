@@ -9,6 +9,14 @@ import { recordAiCall, sharedRateLimit } from './metrics.js';
 import { envelope, offlineResult } from '../../prototype/src/ai/pipeline.js';
 
 const RATE_LIMIT_PER_MIN = 20;
+const RECORD_WAIT_MS = 500; // the player never waits longer than this for the database to count an answer
+
+/** Records the answer, but gives up waiting after RECORD_WAIT_MS (the answer matters more than the counter). */
+function recordWithin(db, route, result) {
+  let timer;
+  const giveUp = new Promise((resolve) => { timer = setTimeout(() => resolve(false), RECORD_WAIT_MS); });
+  return Promise.race([recordAiCall(db, route, result), giveUp]).finally(() => clearTimeout(timer));
+}
 
 /** Logs one line of JSON per call: never player text, never secrets. */
 function logUsage(route, result, extra = {}) {
@@ -67,7 +75,7 @@ export function createAiHandler(spec, deps = {}) {
       if (!prep) throw new HttpError(400, 'invalid_input', ['request does not fit the case']);
       const result = await respond(parsed.value, prep, req);
       logUsage(spec.route, result, { usage: result.usage ?? null, cached: Boolean(result.cached) });
-      const recorded = await recordAiCall(db, spec.route, result);
+      const recorded = await recordWithin(db, spec.route, result);
       sendJson(res, 200, { ...result, recorded });
     } catch (error) {
       if (error instanceof HttpError) {

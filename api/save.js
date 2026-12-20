@@ -2,7 +2,8 @@
 //   { action: 'put', code, save }  stores the player's progress under their save code (kept 90 days)
 //   { action: 'get', code }        returns it, so the same game can continue on another device
 //   { action: 'delete', code }     removes it ("Delete all saved data" in Settings)
-// The save code is random and anonymous: no names, emails or IP addresses are stored.
+// The save code is random and anonymous. A save holds the detective name the player chose and their progress;
+// no emails, accounts or IP addresses are stored.
 import { HttpError, readJsonBody, sendJson, clientIp } from './_lib/http.js';
 import { createRateLimiter } from './_lib/limits.js';
 import { createDb } from './_lib/db.js';
@@ -13,6 +14,7 @@ export const SAVE_TTL_SEC = 90 * 24 * 60 * 60;
 export const MAX_SAVE_BYTES = 60_000;
 const MAX_BODY_BYTES = 64 * 1024;
 const RATE_LIMIT_PER_MIN = 30;
+const WRITE_LIMIT_PER_MIN = 10; // backups are sent at most every 8 s, so a real player stays well under this
 const ACTIONS = new Set(['put', 'get', 'delete']);
 const saveKey = (code) => `save:${code}`;
 
@@ -60,6 +62,7 @@ async function run(db, { action, code, saveJson }, now) {
 
 export function createSaveHandler(deps = {}) {
   const limiter = deps.limiter ?? createRateLimiter({ limit: RATE_LIMIT_PER_MIN });
+  const writeLimiter = createRateLimiter({ limit: WRITE_LIMIT_PER_MIN });
   return async function handler(req, res) {
     try {
       if (req.method !== 'POST') throw new HttpError(405, 'method_not_allowed');
@@ -73,6 +76,13 @@ export function createSaveHandler(deps = {}) {
       const parsed = parseSaveRequest(await readJsonBody(req, MAX_BODY_BYTES));
       if (!parsed.ok) throw new HttpError(400, 'invalid_input', parsed.errors);
       if (!db) throw new HttpError(503, 'database_unavailable');
+      if (parsed.value.action === 'put') {
+        const writes = (await sharedRateLimit(db, 'save-put', ip, { limit: WRITE_LIMIT_PER_MIN })) ?? writeLimiter(ip);
+        if (!writes.ok) {
+          sendJson(res, 429, { error: 'rate_limited' }, { 'retry-after': String(writes.retryAfterSec) });
+          return;
+        }
+      }
       const outcome = await run(db, parsed.value, (deps.now ?? Date.now)());
       if (!outcome) throw new HttpError(503, 'database_unavailable');
       console.log(JSON.stringify({ evt: 'cloud_save', action: parsed.value.action, status: outcome.status }));

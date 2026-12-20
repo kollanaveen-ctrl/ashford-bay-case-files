@@ -251,3 +251,19 @@ test('the AI handler uses the shared database rate limit when the database answe
   assert.equal(last.status, 429);
   assert.ok([...db.data.keys()].some((k) => k.startsWith('rl:interrogate:')));
 });
+
+test('save writes have their own lower limit: the 11th backup in a minute gets 429, reads still work', async () => {
+  quiet();
+  const handler = createSaveHandler({ db: fakeDb() });
+  let last;
+  for (let i = 0; i < 11; i += 1) last = await call(handler, { action: 'put', code: CODE, save: SAVE }, { ip: '6.6.6.6' });
+  assert.equal(last.status, 429);
+  assert.equal((await call(handler, { action: 'get', code: CODE }, { ip: '6.6.6.6' })).status, 200);
+});
+
+test('stats API is rate limited too (31st request in a minute gets 429)', async () => {
+  const handler = createStatsHandler({ db: fakeDb() });
+  let last;
+  for (let i = 0; i < 31; i += 1) last = await call(handler, undefined, { method: 'GET', ip: '5.5.5.5' });
+  assert.equal(last.status, 429);
+});

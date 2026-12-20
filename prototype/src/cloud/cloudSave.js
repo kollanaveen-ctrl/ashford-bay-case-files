@@ -4,7 +4,7 @@
 import { generateSaveCode, isSaveCode } from './saveCode.js';
 
 export const CODE_KEY = 'sherlock-save-code';
-export const PUSH_DELAY_MS = 4000;
+export const PUSH_DELAY_MS = 8000;
 export const CLOUD_TIMEOUT_MS = 5000;
 
 /**
@@ -70,6 +70,12 @@ export function createCloudSave(deps) {
       pending = state;
       if (timer !== null) clearTimer(timer);
       timer = setTimer(() => { timer = null; const next = pending; pending = null; push(next); }, delayMs);
+    },
+    /** Drops a waiting backup (before a delete or a restore, so old progress is never uploaded afterwards). */
+    cancel() {
+      if (timer !== null) clearTimer(timer);
+      timer = null;
+      pending = null;
     },
     /** Sends any waiting backup now (used when the player leaves the page). */
     flush() {

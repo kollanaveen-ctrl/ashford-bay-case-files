@@ -113,7 +113,7 @@ function cloudSection(ctx) {
   const copy = () => navigator.clipboard?.writeText(code).then(() => showToast('Save code copied.'), () => showToast(`Your save code is ${code}`))
     ?? showToast(`Your save code is ${code}`);
   const node = h('section', { class: 'settings-group paper cloud-save' }, h('h3', {}, 'Cloud save'),
-    h('p', { class: 'small' }, 'Your progress is backed up to the game\'s database under an anonymous save code. No name, email or location is stored.'),
+    h('p', { class: 'small' }, 'Your detective name and progress are backed up to the game\'s database under an anonymous save code. No email, account or IP address is stored.'),
     h('p', { class: 'save-code' }, h('span', { class: 'muted small' }, 'Your save code '), h('strong', {}, code)),
     statusEl,
     h('div', { class: 'settings-buttons' },

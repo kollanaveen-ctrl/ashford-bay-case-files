@@ -140,7 +140,9 @@ function start() {
     restoreSave(save, code) {
       const { state, error } = parseSavedState(JSON.stringify(save), null, CASES);
       if (error || !state) return error ?? 'That save could not be read.';
-      if (!writeStorage(SAVE_KEY, JSON.stringify(state))) return 'Progress could not be saved on this device.';
+      cloud.cancel(); // a waiting backup of the old progress must not overwrite the restored save
+      nav.leaving = true;
+      if (!writeStorage(SAVE_KEY, JSON.stringify(state))) { nav.leaving = false; return 'Progress could not be saved on this device.'; }
       cloud.adopt(code);
       window.location.reload();
       return null;
@@ -182,6 +184,8 @@ function start() {
       if (target) navigate(target); else if (store.getState().profile.name) ctx.toCase(); else navigate({ name: 'home' });
     },
     async wipeData() {
+      cloud.cancel(); // nothing waiting may re-create the save after it is deleted
+      nav.leaving = true;
       await cloud.remove(); // best-effort: the cloud copy goes too when the database is reachable
       [SAVE_KEY, `${SAVE_KEY}-backup`, SETTINGS_KEY, CODE_KEY].forEach((key) => {
         try { window.localStorage.removeItem(key); } catch { /* storage blocked: nothing saved to delete */ }
@@ -240,9 +244,9 @@ function start() {
       nav.saveWarned = true;
       showToast('Progress could not be saved.');
     }
-    if (state.profile.name) cloud.schedule(state); // back up once there is a detective to save
+    if (state.profile.name && !nav.leaving) cloud.schedule(state); // back up once there is a detective to save
   });
-  window.addEventListener('pagehide', () => { cloud.flush(); });
+  window.addEventListener('pagehide', () => { if (!nav.leaving) cloud.flush(); });
   store.subscribe(drawTopBar);
   store.subscribe((state) => {
     const level = levelForXp(state.resources.xp);
