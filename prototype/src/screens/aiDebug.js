@@ -46,7 +46,7 @@ export function renderAiDebug(ctx) {
   const targetHolder = h('div', {});
   const question = h('input', { type: 'text', class: 'text-input', maxlength: String(MAX_QUESTION), placeholder: 'Question (try a prompt injection)', style: { minHeight: '44px' } });
   const out = h('div', { class: 'paper', style: { padding: '12px' }, 'aria-live': 'polite' });
-  const record = h('div', { class: 'panel paper ai-record', style: { display: 'grid', gap: '4px' } });
+  const record = h('div', { class: 'paper ai-record', style: { display: 'grid', gap: '4px', padding: '12px', marginBottom: '12px' } });
 
   /** The AI's track record from the database: every live and offline answer is counted there. */
   async function drawRecord() {
