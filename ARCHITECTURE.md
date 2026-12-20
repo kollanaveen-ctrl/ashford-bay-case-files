@@ -56,6 +56,9 @@ flowchart LR
   class ST store;
 ```
 
+**Database (21 Dec):** after step 6 every answer is counted in Upstash Redis (live or Offline, latency, tokens,
+fallback reason), and step 2's rate limit is shared there; see `AI_LOGIC.md` section 9.
+
 If the browser cannot reach `/api` at all (local `npm start`, no network, 8 s client timeout), the frontend runs the
 same pure pipeline locally and shows the authored result marked **Offline**.
 

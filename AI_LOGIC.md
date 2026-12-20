@@ -125,3 +125,26 @@ claim and the authored fallback was shown. **Not tested:** real phones beyond em
 - Lexical retrieval misses synonyms; the guilt-word filter can reject harmless text (the fallback then covers it).
 - Adaptive hints are rule-based: a beginner-tier player gets one spare partner hint per scene (never scored). Cases 2 to 4 use stand-in art.
 - Free-typed questions leave the device (to the gateway and model provider); there are no accounts or analytics, and logs never store player text.
+
+## 9. Database (added 21 Dec 2026)
+
+**Upstash Redis on Vercel**, called over its REST API with plain `fetch` (`api/_lib/db.js`; env `KV_REST_API_URL` and
+`KV_REST_API_TOKEN`). Every call has a 1.5 s timeout and never throws: without the database the game behaves exactly as before.
+
+| Key | What it holds | Written by |
+|---|---|---|
+| `ai:stats:rival`, `ai:stats:interrogate` | Counters per AI route: calls, live, offline, cached, live latency total, tokens in/out, `reason:<fallbackReason>` | every AI answer (`api/_lib/metrics.js`) |
+| `rl:<route>:<hashed IP>:<minute>` | Shared per-minute rate limit (20 AI calls, 30 save calls); expires after 70 s | every request |
+| `save:<code>` | The player's save under an anonymous 12-character code; expires after 90 days; max 60 KB | `POST /api/save` |
+| `game:stats` | `saves_written` | `POST /api/save` |
+
+- `GET /api/stats` returns the AI's track record (live rate, average live latency, tokens, fallback reasons); the AI developer
+  view (`?ai-debug`) shows it, and each debug answer says whether it was recorded.
+- Settings → **Cloud save** shows the save code, the backup status and a box to load a code on another device. A loaded save is
+  checked exactly like a local one (`parseSavedState`) before use. "Delete all saved data" deletes the cloud copy too.
+- **Never stored:** names, emails, typed questions, IP addresses (only a hash, inside a key that expires in 70 s).
+- **Why Redis, not SQL:** the data is small key-value records and atomic counters; it is serverless, free and needs no library.
+- **Limits:** the AI record counts answers but does not grade their quality; anyone holding a save code can load that save
+  (codes hold no personal data and cannot be guessed); progress is still not verified on the server.
+- **Tests:** 28 (`tests/database.test.js`, `tests/cloudSave.test.js`): REST client failures and timeouts, metrics, the shared
+  rate limit, the save and stats endpoints, the AI handler recording calls, save codes, the debounced backup client.
