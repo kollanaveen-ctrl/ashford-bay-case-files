@@ -2,7 +2,7 @@
 // One Redis hash per AI route ("ai:stats:rival", "ai:stats:interrogate") holds:
 //   calls, live, offline, cached, latency_ms_total (live calls), tokens_in, tokens_out, reason:<fallbackReason>
 
-export const AI_ROUTES = Object.freeze(['rival', 'interrogate']);
+export const AI_ROUTES = Object.freeze(['rival', 'interrogate', 'taunt']);
 const statsKey = (route) => `ai:stats:${route}`;
 const asCount = (n) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
 const SAFE_REASON = /^[a-z0-9_]{1,40}$/;

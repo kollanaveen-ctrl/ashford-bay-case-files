@@ -31,6 +31,7 @@ import { renderInterrogateScreen } from './screens/interrogate.js';
 import { renderAiDebug } from './screens/aiDebug.js';
 import { presenterMode, PRESENTER_KEY } from './logic/presenter.js';
 import { createCloudSave, CODE_KEY } from './cloud/cloudSave.js';
+import { createPush } from './cloud/push.js';
 
 const SAVE_KEY = 'ashford-bay-proto-v1';
 const SETTINGS_KEY = 'ashford-bay-settings-v1';
@@ -187,6 +188,7 @@ function start() {
       cloud.cancel(); // nothing waiting may re-create the save after it is deleted
       nav.leaving = true;
       await cloud.remove(); // best-effort: the cloud copy goes too when the database is reachable
+      await createPush().disable(); // and Rowan's push taunts stop
       [SAVE_KEY, `${SAVE_KEY}-backup`, SETTINGS_KEY, CODE_KEY].forEach((key) => {
         try { window.localStorage.removeItem(key); } catch { /* storage blocked: nothing saved to delete */ }
       });

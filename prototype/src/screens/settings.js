@@ -4,6 +4,7 @@ import { openModal } from '../ui/modal.js';
 import { icon } from '../ui/icons.js';
 import { SETTING_CHOICES, updateSetting } from '../logic/settings.js';
 import { normalizeSaveCode } from '../cloud/saveCode.js';
+import { createPush } from '../cloud/push.js';
 
 const SECTIONS = [
   ['Story text', [
@@ -123,6 +124,52 @@ function cloudSection(ctx) {
   return { node, dispose: unsubscribe };
 }
 
+const PUSH_REASONS = {
+  no_support: 'This browser cannot receive push notifications.',
+  ios_needs_install: 'On iPhone, add the game to your Home Screen first (Share, then Add to Home Screen), then turn this on there.',
+  denied: 'Notifications are blocked for this site. Allow them in the browser\'s site settings, then try again.',
+  unavailable: 'Rowan\'s taunts are not available right now. Try again in a moment.',
+  rate_limited: 'Rowan needs a breather: at most 3 taunts a minute.',
+  not_subscribed: 'Turn the taunts on first.',
+  gone: 'This browser\'s subscription expired. Turn the taunts off and on again.',
+};
+
+/** Rowan's taunts: real push notifications, written by the AI and checked by the same validator. */
+function pushSection(ctx) {
+  const push = createPush();
+  const statusEl = h('p', { class: 'muted small', role: 'status' }, 'Checking...');
+  const toggle = button('Turn on', () => {}, 'primary');
+  const tauntBtn = button(withIcon('play', 'Send me a taunt now'), () => {}, 'ghost');
+  let on = false;
+  const draw = () => {
+    toggle.textContent = on ? 'Turn off' : 'Turn on';
+    tauntBtn.disabled = !on;
+    statusEl.textContent = push.support() !== 'ok' ? PUSH_REASONS[push.support()]
+      : on ? 'On: Rowan sends a taunt once a day, even when the game is closed.' : 'Off.';
+  };
+  push.isOn().then((value) => { on = value; draw(); });
+  toggle.onclick = async () => {
+    toggle.disabled = true;
+    const result = on ? { ok: await push.disable() } : await push.enable(ctx.getState().activeCase);
+    toggle.disabled = false;
+    if (!result.ok) showToast(PUSH_REASONS[result.reason] ?? PUSH_REASONS.unavailable);
+    on = await push.isOn();
+    draw();
+  };
+  tauntBtn.onclick = async () => {
+    tauntBtn.disabled = true;
+    statusEl.textContent = 'Rowan is writing a taunt (an AI line, checked before it is sent)...';
+    const result = await push.tauntNow(ctx.getState().activeCase);
+    if (!result.ok) showToast(PUSH_REASONS[result.reason] ?? PUSH_REASONS.unavailable);
+    else showToast(result.source === 'live' ? 'Sent: an AI-written taunt is on its way.' : 'Sent: an authored taunt is on its way.');
+    draw();
+  };
+  return h('section', { class: 'settings-group paper push-taunts' }, h('h3', {}, "Rowan's taunts"),
+    h('p', { class: 'small' }, 'Push notifications from your AI rival, Rowan Vale, about the case you are on. Each line is written by the AI and checked by the same validator as the rest of the game. Only your browser\'s push address and the case you follow are stored.'),
+    statusEl,
+    h('div', { class: 'settings-buttons' }, toggle, tauntBtn));
+}
+
 function dataSection(ctx) {
   return h('section', { class: 'settings-group paper' }, h('h3', {}, 'Your detective and data'),
     h('div', { class: 'settings-buttons' },
@@ -145,7 +192,7 @@ export function renderSettings(ctx) {
     node: h('section', { class: 'settings-screen' },
       h('div', { class: 'screen-head' }, h('h2', {}, icon('settings'), h('span', {}, 'Settings')), button(withIcon('check', 'Done'), () => ctx.back(), 'primary')),
       h('p', { class: 'muted' }, 'Changes are saved straight away on this device.'),
-      ...groups, cloud?.node ?? null, dataSection(ctx)),
+      ...groups, cloud?.node ?? null, ctx.cloud ? pushSection(ctx) : null, dataSection(ctx)),
     dispose: cloud?.dispose,
   };
 }
