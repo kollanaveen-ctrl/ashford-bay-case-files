@@ -259,7 +259,7 @@ test('provider precedence: explicit keys beat the injected OIDC header; OpenRout
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', OPENROUTER_MODEL: 'x/y:free' }).model, 'x/y:free');
 });
 
-test('Gemini: OpenAI-compatible endpoint, strict JSON schema, no reasoning, live result, key never leaks', async () => {
+test('Gemini: OpenAI-compatible endpoint, strict JSON schema, low reasoning, live result, key never leaks', async () => {
   quiet();
   process.env.GEMINI_API_KEY = 'gm-test-key';
   let sent = null;
@@ -272,7 +272,7 @@ test('Gemini: OpenAI-compatible endpoint, strict JSON schema, no reasoning, live
   const r = await call(rival, rivalBody({ question: 'unique-gemini-1' }));
   assert.equal(sent.model, 'gemini-3.8-flash');
   assert.equal(sent.max_tokens, 1000);
-  assert.equal(sent.reasoning_effort, 'none');
+  assert.equal(sent.reasoning_effort, 'low');
   assert.equal(sent.response_format.type, 'json_schema');
   assert.equal(r.body.source, 'live');
   assert.equal(r.body.model, 'gemini-3.8-flash');

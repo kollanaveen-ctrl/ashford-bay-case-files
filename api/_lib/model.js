@@ -66,7 +66,7 @@ function geminiRequest(provider, prompt) {
       model: provider.model,
       max_tokens: prompt.maxTokens ?? GEMINI_MAX_TOKENS,
       temperature: 0.4,
-      reasoning_effort: 'none', // no thinking: replies are a few sentences and must arrive in seconds
+      reasoning_effort: 'low', // lowest level gemini-3.8-flash accepts ('none' maps to MINIMAL: HTTP 400)
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
     },
