@@ -14,7 +14,7 @@ export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/open
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'; // override with GEMINI_MODEL
 // Gemini counts its thinking inside max_tokens; leave room so the JSON reply is not cut off.
 export const GEMINI_MAX_TOKENS = 1000;
-export const GEMINI_TIMEOUT_MS = 20000; // TEMP: measuring real latency on the preview
+export const GEMINI_TIMEOUT_MS = 45000; // TEMP: measuring real latency on the preview
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // Free models with structured-output support; OpenRouter tries them in order when one is busy or rate-limited.
 // Order from live tests: muse-ember answered within budget; glm-5.3 spent 600 tokens reasoning before its JSON.

@@ -4,7 +4,7 @@ import { prepareRival, prepareExplain, prepareSuspect, offlineResult } from './p
 import { findChallenge } from './kb.js';
 
 // Longer than the server's slowest model limit (13 s for free OpenRouter models), so the server's own fallback arrives first.
-export const CLIENT_TIMEOUT_MS = 15000;
+export const CLIENT_TIMEOUT_MS = 50000; // TEMP: Gemini latency test
 const inFlight = new Map();
 
 const ids = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
