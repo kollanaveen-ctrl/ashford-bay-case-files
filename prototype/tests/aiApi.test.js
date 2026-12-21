@@ -8,7 +8,7 @@ import { resolveProvider, parseModelJson, callModel } from '../../api/_lib/model
 import { cleanText } from '../../api/_lib/input.js';
 import { AT_DEDUCTION, LATE, TASK } from './aiFixtures.js';
 
-const ENV_KEYS = ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'ANTHROPIC_API_KEY', 'AI_MODEL', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL'];
+const ENV_KEYS = ['AI_GATEWAY_API_KEY', 'VERCEL_OIDC_TOKEN', 'ANTHROPIC_API_KEY', 'AI_MODEL', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL', 'GEMINI_API_KEY', 'GEMINI_MODEL'];
 const realFetch = globalThis.fetch;
 const realLog = console.log;
 let ipCounter = 0;
@@ -257,6 +257,33 @@ test('provider precedence: explicit keys beat the injected OIDC header; OpenRout
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' }).kind, 'anthropic');
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', AI_GATEWAY_API_KEY: 'g' }).kind, 'gateway');
   assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'o', OPENROUTER_MODEL: 'x/y:free' }).model, 'x/y:free');
+});
+
+test('Gemini: OpenAI-compatible endpoint, strict JSON schema, low reasoning, live result, key never leaks', async () => {
+  quiet();
+  process.env.GEMINI_API_KEY = 'gm-test-key';
+  let sent = null;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+    assert.equal(init.headers.authorization, 'Bearer gm-test-key');
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ model: 'gemini-3.8-flash', choices: [{ message: { content: JSON.stringify(liveRival()) } }], usage: { prompt_tokens: 700, completion_tokens: 60 } }) };
+  };
+  const r = await call(rival, rivalBody({ question: 'unique-gemini-1' }));
+  assert.equal(sent.model, 'gemini-3.8-flash');
+  assert.equal(sent.max_tokens, 1000);
+  assert.equal(sent.reasoning_effort, 'low');
+  assert.equal(sent.response_format.type, 'json_schema');
+  assert.equal(r.body.source, 'live');
+  assert.equal(r.body.model, 'gemini-3.8-flash');
+  assert.ok(!JSON.stringify(r.body).includes('gm-test-key'));
+});
+
+test('Gemini comes before OpenRouter, after gateway and Anthropic; GEMINI_MODEL overrides the default', () => {
+  assert.equal(resolveProvider({ GEMINI_API_KEY: 'g', OPENROUTER_API_KEY: 'o' }).kind, 'gemini');
+  assert.equal(resolveProvider({ GEMINI_API_KEY: 'g' }, { 'x-vercel-oidc-token': 'h' }).kind, 'gemini');
+  assert.equal(resolveProvider({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a' }).kind, 'anthropic');
+  assert.equal(resolveProvider({ GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-x' }).model, 'gemini-x');
 });
 
 test('a timeout while the reply body is downloading is reported as timeout, not malformed_json', async () => {

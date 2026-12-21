@@ -1,14 +1,20 @@
 // Calls the language model with plain fetch (no SDK). Providers, in order of precedence:
 //   1. Vercel AI Gateway (OpenAI-compatible) with AI_GATEWAY_API_KEY, or VERCEL_OIDC_TOKEN from the environment
 //   2. Anthropic Messages API with ANTHROPIC_API_KEY
-//   3. OpenRouter (OpenAI-compatible) with OPENROUTER_API_KEY, free models by default
-//   4. Vercel AI Gateway with the x-vercel-oidc-token request header (injected by Vercel on deployments)
+//   3. Google Gemini (OpenAI-compatible endpoint) with GEMINI_API_KEY
+//   4. OpenRouter (OpenAI-compatible) with OPENROUTER_API_KEY, free models by default (kept as a backup)
+//   5. Vercel AI Gateway with the x-vercel-oidc-token request header (injected by Vercel on deployments)
 // Secrets never leave this module: results carry only the model name, usage and latency.
 
 export const GATEWAY_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-5.5';
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
+export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'; // override with GEMINI_MODEL
+// Gemini counts its thinking inside max_tokens; leave room so the JSON reply is not cut off.
+export const GEMINI_MAX_TOKENS = 1000;
+export const GEMINI_TIMEOUT_MS = 10000;
 export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // Free models with structured-output support; OpenRouter tries them in order when one is busy or rate-limited.
 // Order from live tests: muse-ember answered within budget; glm-5.3 spent 600 tokens reasoning before its JSON.
@@ -24,12 +30,13 @@ export const MODEL_TIMEOUT_MS = 7000;
 export const MAX_TOKENS = 600;
 const ANTHROPIC_VERSION = '2026-10-21';
 
-/** @returns {{ kind: 'gateway'|'anthropic'|'openrouter', auth: string, token: string, model: string } | null} */
+/** @returns {{ kind: 'gateway'|'anthropic'|'gemini'|'openrouter', auth: string, token: string, model: string } | null} */
 export function resolveProvider(env = {}, headers = {}) {
   const gatewayModel = env.AI_MODEL || DEFAULT_GATEWAY_MODEL;
   if (env.AI_GATEWAY_API_KEY) return { kind: 'gateway', auth: 'api_key', token: env.AI_GATEWAY_API_KEY, model: gatewayModel };
   if (env.VERCEL_OIDC_TOKEN) return { kind: 'gateway', auth: 'oidc_env', token: env.VERCEL_OIDC_TOKEN, model: gatewayModel };
   if (env.ANTHROPIC_API_KEY) return { kind: 'anthropic', auth: 'api_key', token: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL };
+  if (env.GEMINI_API_KEY) return { kind: 'gemini', auth: 'api_key', token: env.GEMINI_API_KEY, model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL };
   if (env.OPENROUTER_API_KEY) return { kind: 'openrouter', auth: 'api_key', token: env.OPENROUTER_API_KEY, model: env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL };
   const headerToken = headers['x-vercel-oidc-token'];
   if (typeof headerToken === 'string' && headerToken) return { kind: 'gateway', auth: 'oidc_header', token: headerToken, model: gatewayModel };
@@ -44,6 +51,22 @@ function gatewayRequest(provider, { system, user, schema, schemaName }) {
       model: provider.model,
       max_tokens: MAX_TOKENS,
       // No temperature: Claude Haiku 5.5 rejects non-default sampling parameters.
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+      response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
+    },
+  };
+}
+
+function geminiRequest(provider, prompt) {
+  const { system, user, schema, schemaName } = prompt;
+  return {
+    url: GEMINI_URL,
+    headers: { authorization: `Bearer ${provider.token}`, 'content-type': 'application/json' },
+    body: {
+      model: provider.model,
+      max_tokens: prompt.maxTokens ?? GEMINI_MAX_TOKENS,
+      temperature: 0.4,
+      reasoning_effort: 'low', // keep thinking short: replies are a few sentences
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema } },
     },
@@ -133,8 +156,9 @@ async function logProviderError(provider, response) {
 export async function callModel(prompt, { env = {}, headers = {}, fetchImpl = globalThis.fetch, timeoutMs } = {}) {
   const provider = resolveProvider(env, headers);
   if (!provider) return { ok: false, reason: 'no_credentials', model: null, latencyMs: 0 };
-  const limitMs = timeoutMs ?? (provider.kind === 'openrouter' ? OPENROUTER_TIMEOUT_MS : MODEL_TIMEOUT_MS);
-  const build = { anthropic: anthropicRequest, openrouter: openRouterRequest }[provider.kind] ?? gatewayRequest;
+  const defaultLimit = { openrouter: OPENROUTER_TIMEOUT_MS, gemini: GEMINI_TIMEOUT_MS }[provider.kind] ?? MODEL_TIMEOUT_MS;
+  const limitMs = timeoutMs ?? defaultLimit;
+  const build = { anthropic: anthropicRequest, gemini: geminiRequest, openrouter: openRouterRequest }[provider.kind] ?? gatewayRequest;
   const request = build(provider, prompt);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limitMs);
