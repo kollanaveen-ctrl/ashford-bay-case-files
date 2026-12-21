@@ -11,7 +11,7 @@ export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 export const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-haiku-5.5';
 export const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
 export const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash-lite'; // override with GEMINI_MODEL
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'; // override with GEMINI_MODEL
 // Gemini counts its thinking inside max_tokens; leave room so the JSON reply is not cut off.
 export const GEMINI_MAX_TOKENS = 1000;
 export const GEMINI_TIMEOUT_MS = 45000; // TEMP: measuring real latency on the preview

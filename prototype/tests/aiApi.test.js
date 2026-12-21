@@ -270,7 +270,7 @@ test('Gemini: OpenAI-compatible endpoint, strict JSON schema, low reasoning, liv
     return { ok: true, status: 200, json: async () => ({ model: 'gemini-3.8-flash', choices: [{ message: { content: JSON.stringify(liveRival()) } }], usage: { prompt_tokens: 700, completion_tokens: 60 } }) };
   };
   const r = await call(rival, rivalBody({ question: 'unique-gemini-1' }));
-  assert.equal(sent.model, 'gemini-3.8-flash-lite');
+  assert.equal(sent.model, 'gemini-3.8-flash');
   assert.equal(sent.max_tokens, 1000);
   assert.equal(sent.reasoning_effort, 'low');
   assert.equal(sent.response_format.type, 'json_schema');
